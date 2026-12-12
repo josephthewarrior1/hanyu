@@ -1,22 +1,24 @@
 # HanyuFlow
 
-**Latest delivery: Android APK, usable offline without login or AI.** See [Android installation and architecture](docs/ANDROID.md). Android v3 adds four sound foundations, six practical goals, 12 two-turn exchanges, 60 varied tasks, three delayed-retention forms, actual-mistake practice and 200 bundled generated Mandarin clips. Existing v2/v3 progress and lessons remain available. The latest 0.4.1 correction fixes a valid numbered-pinyin alternative and requires a follow-up form to be opened after the delay; see [patch verification](docs/CORRECTIVE_PATCH.md). The web application below is retained as an optional future backend, not a required phone runtime.
+Learn everyday Mandarin with an Indonesian or English interface. The **Android 0.6.0 preview** works offline from the first launch. A separate Next.js application offers accounts, a smaller course and a teacher/editor workflow.
 
-Working mobile-first Mandarin learning PWA with Indonesian and English interfaces. Built locally from all 31 sections of the supplied five-page specification. No existing repository was provided, so this project is isolated from other work.
+![HanyuFlow Android home, an interactive conversation and Hanzi tracing](docs/hanyuflow-preview.png)
 
-**This is a tested development implementation, not a claim of production readiness or complete specification coverage.** The original beginner content is a pedagogical draft. It has not received human linguistic review and is not mapped to an official HSK syllabus or accreditation.
+**[Audit dan panduan singkat dalam bahasa Indonesia](docs/REDESIGN.md)** · [Build Android](docs/ANDROID.md) · [Mandarin audio](docs/OFFLINE_AUDIO.md)
 
-## Current release and work in progress
+## Android preview
 
-The validated offline Android release is **0.4.1-android / version code4**, using the existing signing identity and SQLite schema2. Its source, packaged assets, build instructions and actual checks are included; see [correction evidence](docs/CORRECTIVE_PATCH.md). No production/store release is claimed.
+- Choose among 10 guided modules, 18 everyday lessons and 30 vocabulary lessons. The dictionary has 185 entries, including phrases.
+- Try 24 new conversations. Listen to both speakers, learn one pattern, answer a question, arrange a sentence and play the second role. Record your own line on the device if you want to compare it with the example.
+- Practice listening at two speeds with 538 bundled speech clips. Trace 12 Hanzi, practice tone marks on 10 syllables and revisit words with spaced repetition.
 
-The next everyday-situations package is **work in progress**, not available in the released APK. Current authored source contains six units, 18 lessons/scenarios, 84 guided activities, 12 four-to-six-turn dialogues, six readings, 12 private-message prompts, 103 words/chunks, and four forms with10 listening/5 reading/5 controlled-production items each. Content consistency tests and TypeScript pass. Native/UI integration, contextual speech generation and delayed/week assessment integration remain unfinished.
+The separate preview package keeps its own progress. It can coexist with an older HanyuFlow install. No hosted service, account or AI provider is needed. This build uses a temporary development signer. Keep your original installation and export any important progress.
 
-Finger/mouse writing is also in progress: pinned, checksummed data for12 Hanzi are present under `android/handwriting/vendor`, with the unmodified Arphic Public License and provenance. Guided tracing versus recall, tone-mark drawing/placement, accessibility alternatives and native saving are not implemented yet. Existing numeric geometric guides remain available in0.4.1. Source graphics are not claimed to be full handwriting recognition or verified proficiency. See [bounded scope](docs/EVERYDAY_PACKAGE_SCOPE.md) and [checkpoint](docs/EVERYDAY_CHECKPOINT.md).
+The branch integrates the Android 0.5.1 sources, including the [tone correction](docs/TONE_CORRECTION_0.5.1.md). Older test reports describe those specific builds. The original beginner course and generated audio still need expert review. There is no official HSK mapping or automated spoken assessment. Signing keys, credentials, learner databases and speech models are excluded from this repository.
 
-Original generated curriculum/audio await qualified human linguistic/acoustic review. This package does not claim intermediate/expert status, complete Mandarin, HSK/CEFR certification or assessed open speaking/writing. No live AI, login requirement, external handwriting API or data upload is added.
+## Web app
 
-Signing keys, real credentials/environment files, local learner databases, caches, dependencies and the large neural model/runtime are excluded from Git. The bundled generated audio, original mascot and selected licensed stroke data are included for an offline/reproducible build. Database/UI JSON reports are explicitly disposable test fixtures, not private learner records.
+The redesigned web interface includes 30 seeded lessons, the 24 new practice dialogues, a dashboard, writing, vocabulary review, speaking, settings and admin pages. Browser speech depends on an installed voice. Signed-in web progress and Android device progress stay separate. Use a production build to check cached web vocabulary offline.
 
 ## Run locally on Windows, macOS or Linux
 
@@ -96,7 +98,7 @@ The password must contain at least 16 characters and is never printed. Existing 
 - Server-side OpenAI-compatible tutor and transcription adapters with timeout/error handling, conversation ownership/history/deletion, durable quotas and usage accounting. No credentials are included; these external services were not live-tested.
 - Touch/pointer Hanzi canvas for 一, 二, 三 and 十, original CC0 geometric stroke sequences, trace/free mode, undo, clear, replay and saved practice. Geometric sequence feedback is not handwriting recognition.
 - Admin overview/analytics, user roles/entitlements, validated JSON lesson/exercise authoring, JSON import/export, preview, draft deletion, immutable publication, unit/vocabulary/grammar editors, revisions and audit records.
-- Installable PWA manifest and icons; service worker shell/static caching; explicitly saved vocabulary for offline reading/self-practice. Private API responses and authenticated HTML are not cached. No offline progress/XP queue is claimed.
+- The PWA includes a manifest and icons. A self-contained service worker fallback displays explicitly saved vocabulary for offline reading and self-practice. Private API responses and authenticated HTML are not cached. No offline progress/XP queue is claimed.
 - Opt-in browser notifications while the app is open, study timezone and quiet hours. No background push/email scheduler is claimed.
 
 ## Scoring and persistence

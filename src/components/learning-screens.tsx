@@ -24,287 +24,367 @@ import type {
   Attempt,
   Bi,
 } from "@/lib/types";
+import {
+  ChevronRight,
+  LockKeyhole,
+  Mic,
+  PenLine,
+  Languages,
+  Target,
+  Play,
+} from "lucide-react";
+import { Landscape } from "./landscape";
+
+function ErrorOrLoading({ error }: { error: string }) {
+  return error ? <ErrorBox message={error} /> : <Loading />;
+}
+
+function firstAvailable(units: Unit[], nextId?: string | null) {
+  const all = units.flatMap((u) => u.lessons).filter((l) => l.versions.length);
+  const done = new Set(
+    all.filter((l) => l.versions[0].progress[0]?.completedAt).map((l) => l.id),
+  );
+  const open = all.filter(
+    (l) =>
+      !done.has(l.id) && l.prerequisites.every((r) => done.has(r.requiredId)),
+  );
+  const next =
+    open.find((l) => l.id === nextId) ??
+    open.find((l) => l.versions[0].progress.length) ??
+    open[0];
+  return {
+    next,
+    done,
+    unit: units.find((u) => u.lessons.some((l) => l.id === next?.id)),
+  };
+}
+
 export function Dashboard() {
-  const { user, t } = useApp();
+  const { user, t, b } = useApp();
   const { data, error } = useData<DashboardData>("dashboard");
-  if (!data)
-    return (
-      <>
-        <ErrorBox message={error} />
-        <Loading />
-      </>
-    );
+  const { data: units, error: unitError } = useData<Unit[]>("curriculum");
+  if (!data || !units) return <ErrorOrLoading error={error || unitError} />;
+  const { next, unit } = firstAvailable(units, data.nextLesson);
   const goalXp = Math.max(20, user!.profile.dailyMinutes * 4);
+  const percent = Math.min(100, Math.round((data.todayXp / goalXp) * 100));
+  const practice = [
+    {
+      href: "/review",
+      icon: Layers,
+      title: t("Review", "Ulangi"),
+      sub: t(`${data.due} due`, `${data.due} kata`),
+    },
+    {
+      href: "/speaking",
+      icon: Mic,
+      title: t("Speak", "Bicara"),
+      sub: t("Dialogue", "Dialog"),
+    },
+    { href: "/hanzi", icon: PenLine, title: t("Write", "Tulis"), sub: "Hanzi" },
+    {
+      href: "/grammar",
+      icon: Languages,
+      title: t("Grammar", "Pola"),
+      sub: t("Patterns", "Kalimat"),
+    },
+  ];
   return (
-    <div id="main">
+    <div id="main" className="today">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">
-            {t("A LITTLE PROGRESS, EVERY DAY", "SEDIKIT KEMAJUAN SETIAP HARI")}
-          </span>
+          <span className="eyebrow">{t("Today", "Hari ini")}</span>
           <h1>
             {t(
               `Hello, ${user?.name.split(" ")[0]}.`,
               `Halo, ${user?.name.split(" ")[0]}.`,
-            )}{" "}
-            <span className="wave">✦</span>
-          </h1>
-          <p>
-            {t(
-              "Let’s make room for your next small step.",
-              "Mari luangkan waktu untuk langkah kecil berikutnya.",
             )}
-          </p>
+          </h1>
         </div>
-        <span className="streak-pill">
+        <Link className="streak-pill" href="/progress">
           <Flame size={19} />
           {data.streak} {t("day streak", "hari beruntun")}
-        </span>
+        </Link>
       </div>
-      <section className="continue-card">
+      <section className="study-next">
+        <Landscape />
         <div>
           <span className="eyebrow">
-            {t("YOUR NEXT CHAPTER", "BAB BERIKUTNYA")}
+            {unit
+              ? `Unit ${unit.order} · ${b(unit.title)}`
+              : t("Mandarin basics", "Mandarin dasar")}
           </span>
           <h2>
-            {t("Every word opens a door.", "Setiap kata membuka pintu baru.")}
+            {next
+              ? b(next.versions[0].title)
+              : t("Explore your lessons", "Jelajahi pelajaranmu")}
           </h2>
-          <p>
-            {t(
-              "Five minutes of Mandarin. A little more confidence.",
-              "Lima menit Mandarin. Sedikit lebih percaya diri.",
-            )}
-          </p>
+          {next && (
+            <p>
+              <Clock size={15} />
+              {next.versions[0].estimatedMinutes} {t("min", "menit")}{" "}
+              <span>·</span> {t("Lesson", "Pelajaran")} {next.order}
+            </p>
+          )}
           <Link
-            className="button white"
-            href={data.nextLesson ? `/lesson/${data.nextLesson}` : "/learn"}
+            className="button"
+            href={next ? `/lesson/${next.id}` : "/learn"}
           >
-            {t("Continue learning", "Lanjut belajar")}
-            <ArrowRight size={18} />
+            {t("Continue learning", "Lanjut belajar")} <ArrowRight size={18} />
           </Link>
         </div>
-        <div className="chapter-art" aria-hidden="true">
-          <span>学</span>
-          <small>xué · learn</small>
-          <i>✦</i>
-        </div>
       </section>
-      <div className="stats-row">
-        <article className="stat">
-          <span>
-            <Trophy size={18} />
-            {t("Total XP", "Total XP")}
-          </span>
-          <strong>{data.xp}</strong>
-          <small>
-            {t("Earned from completed work", "Dari latihan yang selesai")}
-          </small>
-        </article>
-        <article className="stat">
-          <span>
-            <BookOpen size={18} />
-            {t("Lessons learned", "Pelajaran selesai")}
-          </span>
+      <div className="study-status">
+        <Link href="/settings">
+          <Target size={21} />
+          <span>{t("Daily goal", "Target hari ini")}</span>
+          <strong>
+            {data.todayXp}
+            <small> / {goalXp} XP</small>
+          </strong>
+          <div
+            className="progress-track"
+            role="progressbar"
+            aria-label={t("Daily goal", "Target hari ini")}
+            aria-valuenow={percent}
+          >
+            <span style={{ width: `${percent}%` }} />
+          </div>
+        </Link>
+        <Link href="/progress">
+          <BookOpen size={21} />
+          <span>{t("Lessons", "Pelajaran")}</span>
           <strong>
             {data.completed}
             <small> / {data.totalLessons}</small>
           </strong>
-          <small>
-            {t("Your foundation is growing", "Fondasi kamu terus bertumbuh")}
-          </small>
-        </article>
-        <article className="stat">
-          <span>
-            <Layers size={18} />
-            {t("Ready to review", "Siap direview")}
-          </span>
-          <strong>{data.due}</strong>
-          <Link href="/review">
-            {t("Keep words fresh", "Ingat kembali kata")} →
-          </Link>
-        </article>
-      </div>
-      <div className="dashboard-grid">
-        <section className="card">
-          <div className="section-heading">
-            <h2>{t("Your weekly rhythm", "Ritme mingguanmu")}</h2>
-            <Link href="/progress">
-              {t("View progress", "Lihat progres")} →
-            </Link>
-          </div>
-          <p className="muted">
-            {t(
-              "XP from your actual learning and review history",
-              "XP dari riwayat belajar dan review kamu",
-            )}
-          </p>
-          <div className="weekly-chart" aria-label="Weekly XP chart">
-            {data.chart.map((d) => (
-              <div key={d.day}>
-                <small>{d.xp || ""}</small>
-                <span
-                  style={{
-                    height: `${d.xp ? Math.max(8, (d.xp / Math.max(...data.chart.map((v) => v.xp), 1)) * 90) : 3}px`,
-                  }}
-                />
-                <label>
-                  {new Date(d.day + "T12:00:00Z").toLocaleDateString(
-                    user!.profile.locale,
-                    { weekday: "short" },
-                  )}
-                </label>
-              </div>
-            ))}
-          </div>
-          <div className="goal-row">
-            <div>
-              <strong>{t("Daily XP goal", "Target XP harian")}</strong>
-              <small>
-                {data.todayXp} / {goalXp} XP · {user!.profile.dailyMinutes}{" "}
-                {t("minute preference", "menit pilihan")}
-              </small>
-            </div>
-            <span>
-              {Math.min(100, Math.round((data.todayXp / goalXp) * 100))}%
-            </span>
-          </div>
-          <div className="progress-track">
-            <span
-              style={{
-                width: `${Math.min(100, (data.todayXp / goalXp) * 100)}%`,
-              }}
-            />
-          </div>
-        </section>
-        <section className="card review-feature">
-          <span className="mini-art">温习</span>
-          <h2>
-            {data.due
-              ? t(
-                  "A fresh look at familiar words",
-                  "Ingat kembali kata yang dikenal",
-                )
-              : t("Let your words take root", "Biarkan kata-katamu berakar")}
-          </h2>
-          <p>
-            {data.due
-              ? t(
-                  `${data.due} words are ready for another look.`,
-                  `${data.due} kata siap untuk dilihat kembali.`,
-                )
-              : t(
-                  "Finish a lesson to grow your personal review library.",
-                  "Selesaikan pelajaran untuk menambah pustaka review.",
-                )}
-          </p>
-          <Link className="button ghost full" href="/review">
-            {t("Open review", "Buka review")}
-            <ArrowRight size={18} />
-          </Link>
-        </section>
+        </Link>
+        <Link href="/achievements">
+          <Trophy size={21} />
+          <span>{t("Total XP", "Total XP")}</span>
+          <strong>{data.xp}</strong>
+        </Link>
       </div>
       <div className="section-heading">
-        <h2>{t("Your learning path", "Jalur belajarmu")}</h2>
-        <Link href="/learn">{t("All units", "Semua unit")} →</Link>
+        <h2>{t("Quick practice", "Latihan singkat")}</h2>
+        <Link href="/vocabulary">
+          {t("All words", "Semua kata")} <ChevronRight size={15} />
+        </Link>
       </div>
-      <Roadmap compact />
-      <div className="notice">
-        {t(
-          "Original beginner draft. Human linguistic review is pending. No official HSK alignment or accreditation is claimed.",
-          "Materi pemula asli. Tinjauan ahli bahasa masih diperlukan. Tidak ada klaim pemetaan atau akreditasi HSK resmi.",
-        )}
+      <div className="practice-links">
+        {practice.map(({ href, icon: Icon, title, sub }) => (
+          <Link key={href} href={href}>
+            <span>
+              <Icon size={24} />
+            </span>
+            <strong>{title}</strong>
+            <small>{sub}</small>
+          </Link>
+        ))}
+      </div>
+      <div className="dashboard-grid">
+        <div>
+          <div className="section-heading">
+            <h2>{t("Learning path", "Jalur belajar")}</h2>
+            <Link href="/learn">
+              {t("All units", "Semua unit")} <ChevronRight size={15} />
+            </Link>
+          </div>
+          <Roadmap
+            data={units}
+            unitId={unit?.id ?? units[0]?.id}
+            activeId={next?.id}
+          />
+        </div>
+        <div>
+          <div className="section-heading">
+            <h2>{t("Last 7 days", "7 hari terakhir")}</h2>
+            <Link href="/progress">
+              {t("Details", "Detail")} <ChevronRight size={15} />
+            </Link>
+          </div>
+          <section className="card week-study">
+            <strong>{data.chart.reduce((sum, d) => sum + d.xp, 0)} XP</strong>
+            <div
+              className="weekly-chart"
+              aria-label={t("Weekly XP chart", "Grafik XP mingguan")}
+            >
+              {data.chart.map((d) => (
+                <div key={d.day}>
+                  <small>{d.xp || ""}</small>
+                  <span
+                    style={{
+                      height: `${d.xp ? Math.max(8, (d.xp / Math.max(...data.chart.map((v) => v.xp), 1)) * 90) : 4}px`,
+                    }}
+                  />
+                  <label>
+                    {new Date(d.day + "T12:00:00Z").toLocaleDateString(
+                      user!.profile.locale,
+                      { weekday: "short", timeZone: "UTC" },
+                    )}
+                  </label>
+                </div>
+              ))}
+            </div>
+            <Link href="/settings" className="text-link">
+              <Clock size={17} />
+              {user!.profile.dailyMinutes} {t("minutes a day", "menit sehari")}{" "}
+              <ChevronRight size={16} />
+            </Link>
+          </section>
+        </div>
       </div>
     </div>
   );
 }
-export function Roadmap({
-  compact = false,
+
+function Roadmap({
+  data,
   unitId,
+  activeId,
 }: {
-  compact?: boolean;
+  data: Unit[];
   unitId?: string;
+  activeId?: string;
 }) {
   const { t, b } = useApp();
-  const { data, error } = useData<Unit[]>("curriculum");
-  if (!data)
-    return (
-      <>
-        <ErrorBox message={error} />
-        <Loading />
-      </>
-    );
-  const units = unitId
-    ? data.filter((u) => u.id === unitId)
-    : compact
-      ? data.slice(0, 3)
-      : data;
+  const [filter, setFilter] = useState("all");
+  const { next, done } = firstAvailable(data, activeId);
+  const units = data.filter(
+    (u) =>
+      (!unitId || u.id === unitId) && u.lessons.some((l) => l.versions.length),
+  );
+  const visible = units.filter((u) => {
+    const lessons = u.lessons.filter((l) => l.versions.length);
+    const finished = lessons.every((l) => done.has(l.id));
+    return filter === "all" || (filter === "complete" ? finished : !finished);
+  });
   return (
-    <div className={unitId ? "unit-lessons" : "roadmap"}>
-      {units.map((u) => (
-        <article key={u.id} className="unit-card">
-          <div className="unit-top">
-            <span className="unit-glyph">{u.icon}</span>
-            <div>
-              <small>UNIT {String(u.order).padStart(2, "0")}</small>
-              <h2>
-                <Link href={`/learn/${u.id}`}>{b(u.title)}</Link>
-              </h2>
-              <p>{b(u.description)}</p>
-            </div>
-          </div>
-          <div className="lesson-list">
-            {u.lessons
-              .filter((l) => l.versions.length)
-              .map((l) => {
-                const v = l.versions[0],
-                  p = v.progress[0];
-                const done = p?.completedAt;
-                const completedIds = data
-                  .flatMap((u) => u.lessons)
-                  .filter((l) =>
-                    l.versions.some((v) =>
-                      v.progress.some((p) => p.completedAt),
-                    ),
-                  )
-                  .map((l) => l.id);
-                const locked = l.prerequisites.some(
-                  (r) => !completedIds.includes(r.requiredId),
-                );
-                return (
-                  <Link
-                    key={l.id}
-                    href={locked ? `/learn/${u.id}` : `/lesson/${l.id}`}
-                    className="lesson-link"
-                    aria-disabled={locked}
-                  >
-                    <span
-                      className={done ? "lesson-dot complete" : "lesson-dot"}
+    <>
+      {!unitId && (
+        <div className="lesson-filter">
+          {[
+            ["all", t("All units", "Semua unit")],
+            ["open", t("To finish", "Belum selesai")],
+            ["complete", t("Completed", "Selesai")],
+          ].map(([id, title]) => (
+            <button
+              key={id}
+              aria-pressed={filter === id}
+              onClick={() => setFilter(id)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
+      {!visible.length && (
+        <p className="notice">
+          {t("No units here yet.", "Belum ada unit di sini.")}
+        </p>
+      )}
+      <div className={unitId ? "unit-lessons" : "roadmap"}>
+        {visible.map((u) => {
+          const lessons = u.lessons.filter((l) => l.versions.length);
+          const count = lessons.filter((l) => done.has(l.id)).length;
+          return (
+            <article key={u.id} className="unit-card">
+              <div className="unit-top">
+                <span lang="zh-CN" className="unit-glyph">
+                  {u.icon}
+                </span>
+                <div>
+                  <small>Unit {u.order}</small>
+                  <h2>
+                    <Link href={`/learn/${u.id}`}>{b(u.title)}</Link>
+                  </h2>
+                </div>
+                <span className="unit-count">
+                  {count} / {lessons.length}
+                </span>
+              </div>
+              <div className="progress-track">
+                <span style={{ width: `${(100 * count) / lessons.length}%` }} />
+              </div>
+              <div className="lesson-list">
+                {lessons.map((l) => {
+                  const v = l.versions[0],
+                    p = v.progress[0];
+                  const finished = done.has(l.id);
+                  const locked = l.prerequisites.some(
+                    (r) => !done.has(r.requiredId),
+                  );
+                  const current = l.id === next?.id;
+                  const row = (
+                    <>
+                      <span
+                        className={
+                          finished ? "lesson-dot complete" : "lesson-dot"
+                        }
+                      >
+                        {finished ? (
+                          <Check size={17} />
+                        ) : locked ? (
+                          <LockKeyhole size={15} />
+                        ) : current ? (
+                          <Play fill="currentColor" size={14} />
+                        ) : (
+                          l.order
+                        )}
+                      </span>
+                      <span>
+                        <strong>{b(v.title)}</strong>
+                        <small>
+                          {v.estimatedMinutes} {t("min", "menit")}
+                          {finished && p?.accuracy != null
+                            ? ` · ${p.accuracy}%`
+                            : p && !finished
+                              ? " · " + t("Resume", "Lanjutkan")
+                              : ""}
+                          {locked &&
+                            " · " +
+                              t(
+                                "Prerequisite required",
+                                "Selesaikan prasyarat",
+                              )}
+                        </small>
+                      </span>
+                      {!locked && <ChevronRight size={18} />}
+                    </>
+                  );
+                  return locked ? (
+                    <div
+                      key={l.id}
+                      className="lesson-link"
+                      aria-disabled="true"
                     >
-                      {done ? <Check size={17} /> : l.order}
-                    </span>
-                    <span>
-                      <strong>{b(v.title)}</strong>
-                      <small>
-                        {v.estimatedMinutes} {t("min", "menit")}
-                        {p && !done ? " · " + t("Resume", "Lanjutkan") : ""}
-                        {locked
-                          ? " · " +
-                            t("Prerequisite required", "Perlu prasyarat")
-                          : ""}
-                      </small>
-                    </span>
-                    <ArrowRight size={17} />
-                  </Link>
-                );
-              })}
-          </div>
-        </article>
-      ))}
-    </div>
+                      {row}
+                    </div>
+                  ) : (
+                    <Link
+                      key={l.id}
+                      href={`/lesson/${l.id}`}
+                      className={
+                        current ? "lesson-link current" : "lesson-link"
+                      }
+                    >
+                      {row}
+                    </Link>
+                  );
+                })}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 }
+
 export function Learn({ unitId }: { unitId?: string }) {
-  const { t } = useApp();
+  const { t, b } = useApp();
+  const { data, error } = useData<Unit[]>("curriculum");
+  if (!data) return <ErrorOrLoading error={error} />;
+  const unit = data.find((u) => u.id === unitId);
   return (
     <div id="main">
       <div className="page-heading">
@@ -314,20 +394,24 @@ export function Learn({ unitId }: { unitId?: string }) {
               ← {t("All units", "Semua unit")}
             </Link>
           )}
-          <span className="eyebrow">FOUNDATIONS · ORIGINAL V0.1</span>
-          <h1>{t("Your Mandarin path", "Jalur Mandarinmu")}</h1>
+          <span className="eyebrow">{t("Beginner", "Pemula")}</span>
+          <h1>
+            {unit ? b(unit.title) : t("Your Mandarin path", "Jalur Mandarinmu")}
+          </h1>
           <p>
-            {t(
-              "Ten everyday themes. Thirty small steps. Begin anywhere.",
-              "Sepuluh tema sehari-hari. Tiga puluh langkah kecil. Mulai dari mana saja.",
-            )}
+            {unit
+              ? b(unit.description)
+              : t(
+                  "Pick a topic or follow the suggested lesson.",
+                  "Pilih topik atau mulai dari pelajaran yang disarankan.",
+                )}
           </p>
         </div>
         <Link className="button ghost" href="/grammar">
-          {t("Grammar library", "Pustaka tata bahasa")}
+          {t("Grammar library", "Tata bahasa")}
         </Link>
       </div>
-      <Roadmap unitId={unitId} />
+      <Roadmap data={data} unitId={unitId} />
     </div>
   );
 }
@@ -348,6 +432,9 @@ export function LessonPlayer({ id }: { id: string }) {
   const router = useRouter();
   const { t, b, user } = useApp();
   const { data, error: loadError } = useData<Lesson>("lessons/" + id);
+  const [materials, setMaterials] = useState("words");
+  const [reviewing, setReviewing] = useState(false);
+  const [pinyin, setPinyin] = useState(user?.profile.pinyin ?? true);
   const [started, setStarted] = useState(false),
     [index, setIndex] = useState(0),
     [answer, setAnswer] = useState<string | string[]>(""),
@@ -358,6 +445,11 @@ export function LessonPlayer({ id }: { id: string }) {
     [hint, setHint] = useState(false),
     [attempts, setAttempts] = useState<Attempt[]>([]);
   const pending = useRef<{ eventId: string; payload: string } | null>(null);
+  const feedbackPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (feedback) feedbackPanel.current?.scrollIntoView({ block: "nearest" });
+    else window.scrollTo(0, 0);
+  }, [feedback, started, index, result, reviewing]);
   useEffect(() => {
     if (data) {
       setIndex(Math.min(data.progress.cursor, data.exercises.length - 1));
@@ -461,18 +553,14 @@ export function LessonPlayer({ id }: { id: string }) {
     )
       router.push("/learn");
   };
-  if (result)
+  if (result && !reviewing)
     return (
       <main id="main" className="lesson-page completion">
         <span className="completion-medal">
           <Trophy size={48} />
         </span>
-        <span className="eyebrow">
-          {t("ONE STEP FURTHER", "SATU LANGKAH LEBIH MAJU")}
-        </span>
-        <h1>
-          {t("You made room for progress.", "Kamu berhasil melangkah maju.")}
-        </h1>
+        <span className="eyebrow">{t("Lesson complete", "Hasil belajar")}</span>
+        <h1>{t("You made room for progress.", "Pelajaran selesai!")}</h1>
         <p>{b(data.title)}</p>
         <div className="completion-stats">
           <div>
@@ -497,15 +585,15 @@ export function LessonPlayer({ id }: { id: string }) {
         </div>
         <p>
           {t(
-            "Your answers, progress, and review cards are saved. Retries helped you learn; first-try accuracy is reported honestly.",
-            "Jawaban, progres, dan kartu review tersimpan. Pengulangan membantu belajar; akurasi pertama ditampilkan apa adanya.",
+            "Tap a word to hear it again or revisit the lesson notes.",
+            "Ketuk kata untuk mendengarkannya lagi atau buka kembali catatan pelajaran.",
           )}
         </p>
         <div className="word-chips">
           {vocab.map((w) => (
-            <span key={w.id}>
+            <Link key={w.id} href={`/vocabulary/${w.id}`}>
               {w.hanzi} · {w.pinyin}
-            </span>
+            </Link>
           ))}
         </div>
         <div className="row">
@@ -517,6 +605,16 @@ export function LessonPlayer({ id }: { id: string }) {
             {t("Review these words", "Review kata ini")}
           </Link>
         </div>
+        <button
+          className="text-link"
+          onClick={() => {
+            setMaterials("words");
+            setReviewing(true);
+          }}
+        >
+          <BookOpen size={17} />
+          {t("Open lesson notes", "Buka catatan pelajaran")}
+        </button>
         <div className="completion-mistakes">
           {attempts
             .filter((a) => a.attemptNo === 1 && !a.correct)
@@ -542,7 +640,7 @@ export function LessonPlayer({ id }: { id: string }) {
         <div className="progress-track">
           <span
             style={{
-              width: `${started ? (index / data.exercises.length) * 100 : 0}%`,
+              width: `${reviewing || result ? 100 : started ? ((index + (feedback ? 1 : 0)) / data.exercises.length) * 100 : 0}%`,
             }}
           />
         </div>
@@ -550,9 +648,11 @@ export function LessonPlayer({ id }: { id: string }) {
           {started ? index + 1 : 0} / {data.exercises.length}
         </small>
       </header>
-      {!started ? (
+      {!started || reviewing ? (
         <section className="lesson-intro">
-          <span className="eyebrow">LESSON · VERSION {data.version}</span>
+          <span className="eyebrow">
+            {t("Lesson notes", "Catatan pelajaran")}
+          </span>
           <h1>{b(data.title)}</h1>
           <p>{b(data.objective)}</p>
           <span className="tag">
@@ -560,50 +660,103 @@ export function LessonPlayer({ id }: { id: string }) {
             {data.estimatedMinutes} {t("minutes", "menit")} · {data.threshold}%{" "}
             {t("mastery threshold", "batas penguasaan")}
           </span>
-          <h2>{t("Meet your words", "Kenali kata-katamu")}</h2>
-          <div className="intro-words">
-            {vocab.map((w) => (
-              <article className="card" key={w.id}>
-                <div className="section-heading">
-                  <span className="hanzi medium">{w.hanzi}</span>
-                  <AudioButton text={w.hanzi} />
-                </div>
-                <p className="pinyin">{w.pinyin}</p>
-                <strong>{label(w.id)}</strong>
-                <p className="hanzi">{w.sample}</p>
-                <small>{w.samplePinyin}</small>
-                <p>{b(w.sampleTranslation)}</p>
-                <AudioButton text={w.sample} slow />
-              </article>
+          <div className="lesson-filter">
+            {[
+              ["words", t("Words", "Kosakata")],
+              ...(data.grammar.length
+                ? [["grammar", t("Grammar", "Tata bahasa")]]
+                : []),
+              ...(data.dialogues.length
+                ? [["dialogue", t("Dialogue", "Dialog")]]
+                : []),
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={materials === id}
+                onClick={() => setMaterials(id)}
+              >
+                {label}
+              </button>
             ))}
           </div>
-          {data.grammar.map((g) => (
-            <div className="notice" key={g.grammar.id}>
-              <div>
-                <strong>{g.grammar.pattern}</strong>
-                <p>{b(g.grammar.explanation)}</p>
-              </div>
-            </div>
-          ))}
-          {data.dialogues.map((d, i) => (
-            <details key={i}>
-              <summary>{t("Mini dialogue", "Dialog singkat")}</summary>
-              {d.lines.map((l, j) => (
-                <p key={j}>
-                  {l.speaker}: <span className="hanzi">{l.hanzi}</span> ·{" "}
-                  {l.pinyin} · {b(l.translation)} <AudioButton text={l.hanzi} />
-                </p>
+          <label className="toggle-label">
+            {t("Show pinyin", "Tampilkan pinyin")}
+            <input
+              type="checkbox"
+              checked={pinyin}
+              onChange={(ev) => setPinyin(ev.target.checked)}
+            />
+          </label>
+          {materials === "words" && (
+            <div className="intro-words">
+              {vocab.map((w) => (
+                <article className="card" key={w.id}>
+                  <div className="section-heading">
+                    <span className="hanzi medium">{w.hanzi}</span>
+                    <AudioButton text={w.hanzi} />
+                  </div>
+                  {pinyin && <p className="pinyin">{w.pinyin}</p>}
+                  <strong>{label(w.id)}</strong>
+                  <p className="hanzi">{w.sample}</p>
+                  {pinyin && <small>{w.samplePinyin}</small>}
+                  <p>{b(w.sampleTranslation)}</p>
+                  <AudioButton text={w.sample} slow />
+                </article>
               ))}
-            </details>
-          ))}
+            </div>
+          )}
+          {materials === "grammar" &&
+            data.grammar.map((g) => (
+              <div className="notice" key={g.grammar.id}>
+                <div>
+                  <strong>{g.grammar.pattern}</strong>
+                  <p>{b(g.grammar.explanation)}</p>
+                  {g.grammar.examples.map((sample, index) => (
+                    <article key={index}>
+                      <p lang="zh-CN" className="hanzi">
+                        {sample.hanzi}
+                      </p>
+                      {pinyin && <p className="pinyin">{sample.pinyin}</p>}
+                      <p>{b(sample.translation)}</p>
+                      <AudioButton text={sample.hanzi} />
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ))}
+          {materials === "dialogue" &&
+            data.dialogues.map((d, i) => (
+              <div key={i} className="dialogue-lines">
+                {d.lines.map((l, j) => (
+                  <article key={j}>
+                    <small>{l.speaker}</small>
+                    <b className="hanzi" lang="zh-CN">
+                      {l.hanzi}
+                    </b>
+                    {pinyin && <p className="pinyin">{l.pinyin}</p>}
+                    <p>{b(l.translation)}</p>
+                    <div className="row">
+                      <AudioButton text={l.hanzi} />
+                      <AudioButton text={l.hanzi} slow />
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ))}
           <button
             className="button full"
             onClick={() => {
+              if (reviewing) {
+                setReviewing(false);
+                return;
+              }
               setStarted(true);
               move(0);
             }}
           >
-            {t("Start practice", "Mulai latihan")}
+            {reviewing
+              ? t("Back to results", "Kembali ke hasil")
+              : t("Start practice", "Mulai latihan")}
             <ArrowRight size={18} />
           </button>
           <small className="muted">
@@ -616,7 +769,21 @@ export function LessonPlayer({ id }: { id: string }) {
       ) : (
         <section className="exercise">
           <span className="eyebrow">
-            {e.type.toUpperCase()} · {b(data.title)}
+            {t(
+              e.type,
+              (
+                {
+                  choice: "Arti kata",
+                  pinyin: "Pinyin",
+                  character: "Hanzi",
+                  ordering: "Urutan kata",
+                  blank: "Isian",
+                  matching: "Pasangan",
+                  dialogue: "Dialog",
+                } as Record<string, string>
+              )[e.type] ?? e.type,
+            )}{" "}
+            · {b(data.title)}
           </span>
           <h1>{b(e.prompt)}</h1>
           {e.hanzi && (
@@ -625,7 +792,7 @@ export function LessonPlayer({ id }: { id: string }) {
               <AudioButton text={e.hanzi} />
             </div>
           )}
-          {user!.profile.pinyin && e.pinyin && e.type !== "pinyin" && (
+          {pinyin && e.pinyin && e.type !== "pinyin" && (
             <p className="pinyin">{e.pinyin}</p>
           )}
           <ExerciseInput
@@ -645,6 +812,7 @@ export function LessonPlayer({ id }: { id: string }) {
           <ErrorBox message={error} />
           {feedback ? (
             <div
+              ref={feedbackPanel}
               className={
                 feedback.correct ? "feedback correct" : "feedback incorrect"
               }
@@ -698,8 +866,12 @@ export function LessonPlayer({ id }: { id: string }) {
               className="button full"
               disabled={
                 busy ||
-                !answer ||
-                (Array.isArray(answer) && answer.length === 0)
+                (typeof answer === "string"
+                  ? !answer.trim()
+                  : !answer.length ||
+                    (e.type === "matching" &&
+                      (answer.length !== e.options.length ||
+                        answer.some((value) => !value))))
               }
               onClick={() => void check()}
             >

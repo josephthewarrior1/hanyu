@@ -1,4 +1,11 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  closeSync,
+} from "node:fs";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 const schema = readFileSync("prisma/schema.prisma", "utf8").replace(
@@ -23,9 +30,8 @@ const run = (args) =>
     { stdio: "inherit" },
   );
 run(["generate", "--schema", "prisma/local/schema.prisma"]);
+closeSync(openSync("prisma/local/local.db", "a"));
 run(["migrate", "deploy", "--schema", "prisma/local/schema.prisma"]);
-execFileSync(
-  process.execPath,
-  ["node_modules/tsx/dist/cli.mjs", "prisma/seed.ts"],
-  { stdio: "inherit" },
-);
+execFileSync(process.execPath, ["--import", "tsx", "prisma/seed.ts"], {
+  stdio: "inherit",
+});

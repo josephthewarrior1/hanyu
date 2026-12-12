@@ -36,7 +36,7 @@ public final class MainActivity extends ComponentActivity {
     private LocalStore store;
     private BundledSpeech speech;
     private volatile boolean localMode=true;
-    private String backend="",pendingExport="";
+    private String backend="";
     private MediaRecorder recorder;
     private MediaPlayer player;
     private File recordingFile;
@@ -59,7 +59,7 @@ public final class MainActivity extends ComponentActivity {
         try{speech=new BundledSpeech(this,value->emit("audio",value));}catch(Exception e){message("Bundled Mandarin audio unavailable: "+e.getMessage());}
         switchMode(false);
     }
-    private JSONObject capabilities(){JSONObject value=new JSONObject();try{value.put("ttsReady",speech!=null).put("mandarinVoice",speech!=null).put("bundledAudio",speech!=null).put("audioClips",speech==null?0:speech.count()).put("audioSource","Kokoro-82M-v1.1-zh / zf_001").put("microphoneGranted",checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED).put("ai",false).put("transcription",false).put("pronunciation",false).put("backend",backend).put("serverVerified",false);}catch(Exception ignored){}return value;}
+    private JSONObject capabilities(){JSONObject value=new JSONObject();try{value.put("ttsReady",speech!=null).put("mandarinVoice",speech!=null).put("bundledAudio",speech!=null).put("audioClips",speech==null?0:speech.count()).put("audioSource","Kokoro-82M-v1.1-zh / zf_001 + zm_009").put("microphoneGranted",checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED).put("ai",false).put("transcription",false).put("pronunciation",false).put("backend",backend).put("serverVerified",false);}catch(Exception ignored){}return value;}
     private void emit(String type,JSONObject data){handler.post(()->{if(web!=null&&localMode){try{JSONObject event=new JSONObject().put("type",type).put("data",data);web.evaluateJavascript("window.dispatchEvent(new CustomEvent('hanyu-native',{detail:"+event+"}))",null);}catch(Exception ignored){}}});}
     private void message(String text){try{emit("message",new JSONObject().put("message",text));}catch(Exception ignored){}}
     @SuppressWarnings("SetJavaScriptEnabled") private void switchMode(boolean online){
@@ -102,16 +102,27 @@ public final class MainActivity extends ComponentActivity {
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code!=MICROPHONE)return;boolean granted=results.length>0&&results[0]==PackageManager.PERMISSION_GRANTED;if(pendingWebPermission!=null){if(granted)pendingWebPermission.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else pendingWebPermission.deny();pendingWebPermission=null;}if(pendingLocalRecording){pendingLocalRecording=false;if(granted)beginRecording();else message("Microphone permission denied. Enable it in Android app settings to retry.");}emit("capabilities",capabilities());}
     @Override protected void onPause(){super.onPause();stopRecording();if(speech!=null)speech.stop();if(player!=null){player.release();player=null;}}
     @Override protected void onDestroy(){stopRecording();if(player!=null)player.release();if(speech!=null)speech.stop();if(web!=null)web.destroy();if(store!=null)store.close();super.onDestroy();}
-    @Override public void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==EXPORT&&result==RESULT_OK&&data!=null){try(OutputStream out=getContentResolver().openOutputStream(data.getData())){out.write(pendingExport.getBytes(StandardCharsets.UTF_8));message("Device learning data exported.");}catch(Exception e){message("Export failed: "+e.getMessage());}pendingExport="";}}
+    @Override public void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==EXPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){try{String payload=store.exportData().toString(2);try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException("Document is not writable");out.write(payload.getBytes(StandardCharsets.UTF_8));}message("Device learning data exported.");}catch(Exception e){message("Export failed: "+e.getMessage());}}}
     private final class Bridge {
         @JavascriptInterface public String request(String method,String text){
             try{if(!localMode)throw new IllegalStateException("Device bridge is unavailable in backend mode");if(text.length()>160000)throw new IllegalArgumentException("Request too large");JSONObject input=new JSONObject(text);Object result;
                 switch(method){
                     case "state":result=store.state();break;
+                    case "storyStep":result=store.storyStep(input);break;
                     case "profile":result=store.updateProfile(input);break;
                     case "lesson":result=store.startLesson(input.getString("id"));break;
                     case "attempt":result=store.attempt(input);break;
                     case "complete":result=store.complete(input.getString("id"));break;
+                    case "bridgeStart":result=store.bridgeStart(input);break;
+                    case "bridgeAttempt":result=store.bridgeAttempt(input);break;
+                    case "bridgeHelp":result=store.bridgeHelp(input);break;
+                    case "bridgeComplete":result=store.bridgeComplete(input.getString("runId"));break;
+                    case "bridgeDraft":result=store.bridgeDraft(input);break;
+                    case "bridgeMessage":result=store.bridgeMessage(input);break;
+                    case "inkStart":result=store.inkStart(input);break;
+                    case "inkDraft":result=store.inkDraft(input);break;
+                    case "inkHelp":result=store.inkHelp(input.getString("sessionId"));break;
+                    case "inkCheck":result=store.inkCheck(input);break;
                     case "programStart":result=store.programStart(input);break;
                     case "programAttempt":result=store.programAttempt(input);break;
                     case "programHelp":result=store.programHelp(input);break;
@@ -123,11 +134,11 @@ public final class MainActivity extends ComponentActivity {
                     case "writing":result=store.saveWriting(input);break;
                     case "capabilities":result=capabilities();break;
                     case "uuid":result=UUID.randomUUID().toString();break;
-                    case "export":pendingExport=store.exportData().toString(2);handler.post(()->{Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/json");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"hanyuflow-device-data.json");startActivityForResult(intent,EXPORT);});result=new JSONObject().put("pending",true);break;
+                    case "export":handler.post(()->{Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);intent.setType("application/json");intent.addCategory(Intent.CATEGORY_OPENABLE);intent.putExtra(Intent.EXTRA_TITLE,"hanyuflow-device-data.json");startActivityForResult(intent,EXPORT);});result=new JSONObject().put("pending",true);break;
                     case "deleteData":handler.post(()->new AlertDialog.Builder(MainActivity.this).setMessage("Delete all device learning data? This does not delete any server account.").setPositiveButton("Delete",(d,w)->{store.clearData();if(recordingFile!=null)recordingFile.delete();switchMode(false);}).setNegativeButton("Cancel",null).show());result=new JSONObject().put("pending",true);break;
                     case "speak":String phrase=input.getString("text");if(phrase.length()>1200)throw new IllegalArgumentException("Speech text too long");handler.post(()->{if(speech==null){message("Bundled Mandarin audio could not load.");return;}if(player!=null){player.release();player=null;}speech.play(phrase,input.optBoolean("slow"));});result=new JSONObject().put("pending",true);break;
                     case "audioState":result=speech==null?new JSONObject().put("status","unavailable"):speech.state();break;
-                    case "audioStop":handler.post(()->{if(speech!=null)speech.stop();});result=new JSONObject().put("pending",true);break;
+                    case "audioStop":handler.post(()->{if(player!=null){player.release();player=null;}if(speech!=null)speech.stop();});result=new JSONObject().put("pending",true);break;
                     case "recordStart":String requestedPhrase=input.optString("phrase","");if(!requestedPhrase.isEmpty()&&!store.validSpeakingPhrase(requestedPhrase))throw new IllegalArgumentException("Unknown guided speaking phrase");guidedPhrase=requestedPhrase;handler.post(()->{if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)beginRecording();else{pendingLocalRecording=true;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MICROPHONE);}});result=new JSONObject().put("pending",true);break;
                     case "recordStop":handler.post(()->stopRecording());result=new JSONObject().put("pending",true);break;
                     case "recordReplay":handler.post(()->{try{if(recordingFile==null||!recordingFile.exists())throw new IllegalStateException("No recording available");if(speech!=null)speech.stop();if(player!=null)player.release();player=new MediaPlayer();player.setDataSource(recordingFile.getAbsolutePath());player.prepare();player.setPlaybackParams(player.getPlaybackParams().setSpeed(input.optBoolean("slow")?.65f:1f));player.start();}catch(Exception e){message("Replay unavailable: "+e.getMessage());}});result=new JSONObject().put("pending",true);break;

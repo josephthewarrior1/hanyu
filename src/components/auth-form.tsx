@@ -1,4 +1,5 @@
 "use client";
+import { Landscape } from "./landscape";
 import Link from "next/link";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
@@ -54,23 +55,29 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
         {english ? "Bahasa Indonesia" : "English"}
       </button>
       <section className="auth-card">
-        <div className="auth-symbol">你好</div>
-        <span className="eyebrow">ONE SMALL STEP</span>
+        <Landscape greeting />
         <h1>
           {mode === "register"
-            ? t(
-                "Your Mandarin journey starts here",
-                "Perjalanan Mandarinmu mulai di sini",
-              )
+            ? t("Create your study account", "Buat akun belajar")
             : mode === "forgot"
               ? t("Reset your password", "Atur ulang kata sandi")
               : t("Welcome back", "Selamat datang kembali")}
         </h1>
         <p>
-          {t(
-            "Make room for a little progress today.",
-            "Luangkan waktu untuk sedikit kemajuan hari ini.",
-          )}
+          {mode === "register"
+            ? t(
+                "Save your progress and build a personal word list.",
+                "Simpan progres belajar dan buat daftar kata favoritmu.",
+              )
+            : mode === "login"
+              ? t(
+                  "Log in to resume your last lesson.",
+                  "Masuk untuk melanjutkan pelajaran terakhir.",
+                )
+              : t(
+                  "Return to sign-in if you remember your password.",
+                  "Kembali ke halaman masuk jika sudah ingat kata sandimu.",
+                )}
         </p>
         <form action={submit}>
           {mode === "register" && (
@@ -127,11 +134,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
           </Link>
         )}
         <p className="auth-switch">
-          {mode === "register"
+          {mode !== "login"
             ? t("Already learning with us?", "Sudah punya akun?")
             : t("New to HanyuFlow?", "Baru di HanyuFlow?")}{" "}
-          <Link href={mode === "register" ? "/login" : "/register"}>
-            {mode === "register"
+          <Link href={mode !== "login" ? "/login" : "/register"}>
+            {mode !== "login"
               ? t("Log in", "Masuk")
               : t("Create account", "Buat akun")}
           </Link>
@@ -144,12 +151,6 @@ export function AuthForm({ mode }: { mode: "login" | "register" | "forgot" }) {
             )}
           </div>
         )}
-        <small>
-          {t(
-            "Email verification, Google login and billing are unconfigured.",
-            "Verifikasi email, login Google, dan pembayaran belum dikonfigurasi.",
-          )}
-        </small>
       </section>
     </main>
   );

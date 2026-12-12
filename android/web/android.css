@@ -326,3 +326,14 @@ html:not([data-theme="dark"]) { --bg:#fff; --card:#fff; --line:#e4e7ec; --ink:#2
 .program-self-check .row { flex-wrap:wrap; gap:10px; }
 .program-self-check .button { max-width:100%; }
 .completion > .button { margin-top:12px; }
+/* Bounded everyday and finger-writing practice. */
+.bridge-unit { margin: 28px 0; }
+.bridge-unit details { margin: 16px 0; }
+.dialogue-turn { padding: 12px 0; border-bottom: 1px solid #dce5f2; }
+.ink-target { margin: 12px 0; }
+.ink-example { width: min(100%,240px); display: block; margin: 12px auto; }
+.ink-canvas { display: block; width: min(100%,430px); aspect-ratio: 1; margin: 18px auto; border: 2px solid #9bb7df; border-radius: 18px; touch-action: none; user-select: none; }
+.ink-vowels { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.ink-vowels .selected { background: #2869F0; color: white; }
+.ink-license { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow-y: auto; font-size: 11px; }
+.android-content textarea { width: 100%; box-sizing: border-box; border: 1px solid #c3d4ed; border-radius: 14px; padding: 14px; font-size: 20px; font-family: inherit; }

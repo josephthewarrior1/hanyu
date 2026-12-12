@@ -6,6 +6,8 @@ The twelve Hanzi JSON files in `android/handwriting/vendor/` are unmodified sele
 
 Bundled Mandarin clips are generated neural speech with provenance in `docs/OFFLINE_AUDIO.md` and `android/audio/`. Kokoro/sherpa-onnx generator source licenses are retained in `android/audio/licenses/`. Generated outputs are not automatically called Apache-licensed or exclusively copyrighted because the generator is Apache-licensed. Model weights and runtime are not included.
 
-Pinyin the blue dumpling dragon is an original imagegen asset, not another app's mascot. The old four numeric geometric stroke guides in `src/lib/strokes.ts` are original CC0 examples and do not claim handwriting recognition. New approximate checking app code is separate from the Arphic-derived graphic data.
+Pinyin the blue dumpling dragon is an original imagegen asset, not another app's mascot. The old four numeric geometric stroke guides in `src/lib/strokes.ts` are original CC0 examples and do not claim handwriting recognition. The separate Latin tone-mark patterns are original CC0 examples. New approximate checking app code is separate from the Arphic-derived graphic data.
 
 Dependencies, including React, Lucide, Next.js and the Gradle wrapper, retain their respective licenses. Package versions are locked; compiled UI retains bundler legal comments. Consult dependency distributions for their complete notices.
+
+Plus Jakarta Sans variable font, Latin and Latin Extended subsets from @fontsource-variable/plus-jakarta-sans 5.3.1. Copyright 2020 The Plus Jakarta Sans Project Authors. See android/app/src/main/assets/fonts/OFL.txt for the SIL Open Font License 1.1.

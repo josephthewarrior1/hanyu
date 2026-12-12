@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./web.css";
 export const metadata: Metadata = {
   title: {
     default: "HanyuFlow — Speak Mandarin with confidence",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#2869F0",
+  themeColor: "#F4513C",
 };
 export default function RootLayout({
   children,

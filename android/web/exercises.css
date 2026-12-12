@@ -1,0 +1,879 @@
+/* Lessons share a quieter reader, listening controls and response sheet. */
+.ex-study,
+.ex-exam {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ex-study h1,
+.android-app .ex-study .lesson-intro h1 {
+  font-size: clamp(23px, 6.5vw, 29px);
+  margin: 8px 0 16px;
+  line-height: 1.26;
+  letter-spacing: -0.7px;
+}
+.ex-study h2,
+.ex-exam h2,
+.android-app .ex-study .lesson-intro h2 {
+  font-size: 18px;
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+.ex-study p,
+.ex-exam p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+}
+.ex-study p:last-child,
+.ex-exam p:last-child {
+  margin-bottom: 0;
+}
+.ex-study .text-link,
+.ex-exam .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+  text-decoration: none;
+  text-transform: none;
+}
+.ex-caption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  font-weight: 750;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.ex-study .ex-sub,
+.ex-exam .ex-sub {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.ex-study .ex-overview {
+  background: var(--pale);
+  padding: 18px 20px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 24px;
+  margin-bottom: 14px;
+}
+.ex-overview .pinyin-mascot {
+  width: 31%;
+  height: auto;
+  flex-shrink: 0;
+  max-width: 112px;
+}
+.ex-overview h1,
+.android-app .ex-overview h1 {
+  margin: 8px 0;
+  font-size: clamp(21px, 5.65vw, 26px);
+}
+.ex-study .progress-track,
+.android-app .ex-study .lesson-header .progress-track {
+  height: 7px;
+  background: var(--line);
+}
+.ex-study .progress-track > span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.ex-study .progress-track > span::after {
+  display: none;
+}
+.ex-overview .progress-track {
+  background: var(--card);
+}
+.ex-study .ex-link {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 15px;
+  margin: 10px 0;
+  background: var(--card);
+  width: 100%;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ex-link svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--blue);
+}
+.ex-link svg:last-child {
+  color: var(--muted);
+  margin-left: auto;
+  width: 16px;
+}
+.ex-link strong {
+  color: var(--blue);
+  margin-left: auto;
+}
+.ex-link strong + svg:last-child {
+  margin-left: 0;
+}
+.ex-unit,
+.ex-study .bridge-unit {
+  margin: 24px 0 18px;
+}
+.ex-unit h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.ex-unit h2 svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.ex-course.academy-course {
+  border: 1px solid var(--line);
+  margin: 9px 0;
+  padding: 14px;
+  border-radius: 17px;
+  gap: 13px;
+  line-height: 1.35;
+}
+.ex-course strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.ex-course.academy-course small {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.ex-course > svg {
+  color: var(--muted);
+}
+.ex-course.is-done > span {
+  color: var(--green);
+  background: #13b98419;
+}
+.ex-pattern,
+.ex-exam,
+.android-app details.ex-note,
+.ex-dialogue {
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 17px;
+  border-radius: 19px;
+  margin: 14px 0;
+}
+.android-app details.ex-note {
+  padding: 14px 16px;
+}
+.android-app .ex-study summary,
+.android-app .ex-exam summary {
+  cursor: pointer;
+  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 650;
+}
+.ex-note[open] > summary {
+  margin-bottom: 12px;
+}
+.ex-note .ex-note,
+.ex-exam details.ex-note,
+.ex-note .ex-dialogue {
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin-bottom: 0;
+}
+.ex-exam .ex-caption {
+  margin-top: 0;
+}
+.ex-exam .skill-grid,
+.ex-study .skill-grid {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  text-align: center;
+  width: 100%;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.ex-exam .skill-grid > div,
+.ex-study .skill-grid > div {
+  background: var(--bg);
+  line-height: 1.45;
+  border-radius: 14px;
+  padding: 10px 4px;
+}
+.ex-exam .skill-grid strong,
+.ex-study .skill-grid strong {
+  font-size: 21px;
+  color: var(--ink);
+}
+.ex-exam .skill-grid small,
+.ex-study .skill-grid small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ex-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 7px;
+}
+.android-app .ex-exam .ex-check-grid button,
+.android-app .ex-study .program-self-check .button {
+  font-size: 13px;
+  padding: 8px;
+  gap: 5px;
+  min-height: 44px;
+}
+.ex-tabs,
+.ex-units {
+  display: flex;
+  align-items: stretch;
+  background: var(--line);
+  border-radius: 15px;
+  padding: 4px;
+  gap: 2px;
+  margin: 15px 0;
+}
+.ex-tabs button,
+.ex-units button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 11px;
+  color: var(--muted);
+  background: transparent;
+  gap: 6px;
+  min-height: 41px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.3;
+  padding: 6px 4px;
+}
+.ex-tabs button[aria-pressed="true"],
+.ex-units button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--blue);
+  box-shadow: 0 2px 6px #101b3010;
+}
+.ex-units button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.ex-units button {
+  font-size: 16px;
+}
+.ex-study .ex-pattern p,
+.ex-study .ex-dialogue p {
+  color: var(--muted);
+}
+.ex-tools,
+.ex-audio {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ex-tools {
+  justify-content: space-between;
+}
+.ex-audio {
+  gap: 6px;
+  margin-top: 4px;
+}
+.ex-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--blue);
+  background: var(--pale);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 0 9px;
+}
+.ex-sound.is-playing {
+  background: var(--blue);
+  color: white;
+}
+.ex-sample {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.ex-sample:last-child {
+  padding-bottom: 0;
+}
+.ex-sample > div {
+  flex: 1;
+  min-width: 0;
+}
+.ex-sample > small {
+  display: grid;
+  place-items: center;
+  background: var(--pale);
+  color: var(--blue);
+  font-weight: 750;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  margin-top: 3px;
+}
+.ex-sample.is-reply > small {
+  background: #13b98419;
+  color: var(--green);
+}
+.ex-sample .hanzi,
+.ex-study .ex-sample .hanzi {
+  display: block;
+  color: var(--ink);
+  font-size: 21px;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+}
+.ex-study .ex-sample p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+.ex-study .ex-sample .ex-pinyin {
+  color: var(--blue);
+}
+.ex-sample .text-link {
+  font-size: 13px;
+}
+.android-app .ex-study details.ex-word {
+  background: var(--card);
+  border: 1px solid var(--line);
+  margin: 7px 0;
+  border-radius: 15px;
+  padding: 0 14px;
+}
+.ex-word summary {
+  display: grid;
+  grid-template-columns: 28% 1fr 17px;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 0;
+}
+.ex-word summary::-webkit-details-marker {
+  display: none;
+}
+.ex-word[open] summary svg {
+  transform: rotate(180deg);
+}
+.ex-word summary .hanzi {
+  font-size: 20px;
+}
+.ex-word summary small {
+  display: block;
+  color: var(--blue);
+}
+.ex-tones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.ex-tones button {
+  border: 0;
+  background: var(--pale);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 5px;
+  font-size: 17px;
+}
+.ex-tones svg {
+  color: var(--blue);
+}
+.ex-tones svg:first-child {
+  width: 90%;
+}
+.android-app .ex-study .lesson-header {
+  position: sticky;
+  background: var(--bg);
+  top: 0;
+  margin: 0 0 10px;
+  gap: 15px;
+  padding: 6px 0 10px;
+}
+.ex-study.lesson-page {
+  padding-bottom: 116px;
+}
+.android-app .ex-study .exercise {
+  padding-bottom: 125px;
+}
+.android-app .ex-study .lesson-header button {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  min-width: 42px;
+  min-height: 42px;
+  color: var(--ink);
+}
+.android-app .ex-study .lesson-header small {
+  font-size: 14px;
+  font-weight: 700;
+}
+.android-app .ex-study .ex-question h1 {
+  font-size: clamp(21px, 6vw, 26px);
+  margin: 12px 0 18px;
+  line-height: 1.35;
+}
+.ex-study .ex-cue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  border-radius: 19px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 16px;
+  margin: 12px 0;
+}
+.ex-study .ex-cue.hanzi,
+.ex-cue .hanzi {
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1.6;
+}
+.ex-listen {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  color: var(--blue);
+}
+.ex-listen i {
+  width: 3px;
+  border-radius: 4px;
+  background: currentColor;
+}
+.ex-listen svg:first-child {
+  margin-right: 6px;
+}
+.ex-listen svg:last-child {
+  margin-left: 6px;
+  color: var(--green);
+}
+.ex-question .answer-options {
+  margin: 16px 0;
+  gap: 10px;
+}
+.android-app .ex-study .ex-question .answer-option,
+.android-app .ex-study .ex-choice .answer-option {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  min-height: 60px;
+  padding: 13px;
+  gap: 12px;
+  line-height: 1.45;
+  box-shadow: none;
+  font-size: 16px;
+  color: var(--ink);
+}
+.android-app .ex-study .ex-question .answer-option.selected,
+.android-app .ex-study .ex-choice .answer-option.selected {
+  border-color: var(--blue);
+  background: var(--pale);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  opacity: 1;
+}
+.ex-question .answer-option > span {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.ex-question .answer-option.selected > span {
+  color: #fff;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.ex-question .matching label {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ex-question .matching select {
+  min-width: 0;
+}
+.ex-question .sentence-builder button,
+.ex-question .token {
+  font-size: 20px;
+  padding: 9px 13px;
+}
+.ex-question .token:disabled {
+  opacity: 0.28;
+}
+.ex-study .ex-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: var(--bg);
+  margin: auto;
+  max-width: 620px;
+  padding: 12px 18px calc(15px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.ex-bottom .button + .button {
+  margin-top: 5px;
+}
+.android-app .ex-study .ex-sheet.feedback-sheet {
+  max-width: 600px;
+  margin: 0 auto;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+  max-height: 48vh;
+}
+.ex-study .ex-sheet > strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 0;
+  font-size: 19px;
+}
+.ex-study .ex-sheet p {
+  color: var(--ink);
+  margin: 8px 0;
+  padding-right: 0;
+  font-size: 15px;
+}
+.ex-study .ex-sheet .ex-solution {
+  font-weight: 700;
+  font-size: 18px;
+}
+.ex-study .ex-sheet .row {
+  margin-top: 14px;
+  gap: 10px;
+}
+.android-app .ex-study .ex-sheet .button {
+  text-transform: none;
+  box-shadow: none;
+  min-width: 96px;
+}
+.android-app .ex-study .ex-sheet.correct .button {
+  background: #107856;
+}
+.android-app .ex-study .ex-sheet.incorrect .button {
+  background: #bc443a;
+}
+.android-app .ex-study .ex-sheet .button.ghost {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.android-app .ex-study.completion .text-link {
+  margin-top: 14px;
+}
+.ex-study.ex-record .ex-pattern:first-of-type {
+  text-align: center;
+}
+.ex-record .ex-audio {
+  justify-content: center;
+  margin: 15px auto;
+}
+.ex-record .ex-tools {
+  justify-content: center;
+  margin-top: 12px;
+}
+.ex-record .program-self-check .button[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--blue);
+}
+.ex-message .button {
+  display: flex;
+  width: 100%;
+  margin: 8px 0;
+}
+.ex-message textarea {
+  background: var(--card);
+  border-color: var(--line);
+  color: var(--ink);
+}
+@media (max-width: 350px) {
+  .ex-tabs button svg {
+    display: none;
+  }
+  .ex-study .ex-overview {
+    padding: 16px;
+  }
+  .ex-pattern,
+  .ex-exam {
+    padding: 14px;
+  }
+  .ex-sample .ex-tools {
+    gap: 5px;
+  }
+  .ex-sample .ex-tools .text-link {
+    padding: 0;
+  }
+}
+
+/* Stroke cards and writing desk. */
+.ex-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 8px;
+  margin: 16px 0;
+}
+.ex-gallery button {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  line-height: 1.4;
+  padding: 13px 4px;
+  border-radius: 17px;
+  gap: 4px;
+}
+.ex-gallery button[aria-pressed="true"] {
+  background: var(--pale);
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.ex-gallery button svg {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: var(--green);
+}
+.ex-gallery .hanzi {
+  font-size: 23px;
+}
+.ex-gallery small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.ex-focus {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.ex-focus strong {
+  background: var(--pale);
+  border-radius: 18px;
+  padding: 7px 12px;
+  min-width: 65px;
+  text-align: center;
+  font-size: 27px;
+}
+.ex-ink .button + .button.full {
+  margin-top: 9px;
+}
+.ex-ink-head,
+.ex-guide-row,
+.ex-demo,
+.ex-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ex-ink-head {
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.android-app .ex-ink-head h1 {
+  margin: 0;
+  font-size: 23px;
+}
+.ex-ink-head button {
+  flex-shrink: 0;
+}
+.ex-ink-task .ex-guide {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+.ex-guide-row {
+  gap: 16px;
+}
+.ex-guide-row p,
+.ex-guide-row b {
+  font-size: 13px;
+  line-height: 1.48;
+}
+.ex-guide-row b {
+  font-size: 17px;
+}
+.ex-ink .ink-example {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  margin: 0;
+  background: var(--bg);
+  border-radius: 12px;
+}
+.ex-guide-row .hanzi.large {
+  font-size: 34px;
+}
+.ex-demo {
+  margin-top: 8px;
+  gap: 6px;
+  justify-content: flex-start;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ex-demo span {
+  text-align: center;
+  min-width: 40px;
+}
+.ex-demo button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 40px;
+  min-height: 40px;
+  background: var(--bg);
+  border: 0;
+  border-radius: 12px;
+  line-height: 1.4;
+}
+.ex-demo button:last-child {
+  background: var(--pale);
+  color: var(--blue);
+  font-size: 13px;
+  padding: 9px 14px;
+  margin-left: auto;
+}
+.ex-ink .ink-canvas {
+  box-sizing: border-box;
+  width: min(100%, 46vh, 348px);
+  margin: 14px auto 3px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 3px 12px #10233806;
+}
+.ex-actions {
+  margin: 0 auto 10px;
+  gap: 5px;
+  width: min(100%, 348px);
+  color: var(--muted);
+  font-size: 13px;
+}
+.ex-actions .text-link {
+  width: 42px;
+  justify-content: center;
+}
+.ex-actions span {
+  margin-right: auto;
+}
+.ex-ink .ink-vowels {
+  justify-content: center;
+  gap: 6px;
+  margin: 13px auto;
+}
+.android-app .ex-ink .ink-vowels .button {
+  padding: 7px 11px;
+  min-height: 42px;
+  min-width: 39px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+.android-app .ex-ink .ink-vowels .button:last-child {
+  font-size: 13px;
+}
+.android-app .ex-ink .ink-vowels button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.ex-ink .ex-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 7px;
+}
+.ex-ink .ex-choice button {
+  justify-content: center;
+  min-width: 0;
+}
+.ex-ink input {
+  font-size: 24px;
+}
+.ex-ink #ink-outcome {
+  text-align: center;
+  scroll-margin: 30px;
+}
+.ex-ink #ink-outcome .hanzi {
+  color: var(--ink);
+  font-size: 38px;
+}
+.ex-ink-task .ex-sub {
+  margin-top: 15px;
+}
+@keyframes ex-stroke {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ex-draw {
+    stroke-dasharray: 1;
+    animation: ex-stroke 0.78s ease-out both;
+  }
+}
+@media (min-width: 376px) {
+  .ex-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 560px) {
+  .ex-gallery {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 350px) {
+  .ex-guide-row {
+    gap: 10px;
+  }
+  .ex-ink .ink-example {
+    width: 66px;
+    height: 66px;
+  }
+  .ex-demo button:last-child {
+    padding: 7px 10px;
+  }
+  .ex-study .ex-ink-head h1 {
+    font-size: 20px;
+  }
+  .ex-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ex-gallery .hanzi {
+    font-size: 20px;
+    letter-spacing: 0;
+  }
+}

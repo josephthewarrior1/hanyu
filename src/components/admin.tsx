@@ -248,7 +248,7 @@ export function Admin({ tab = "overview" }: { tab?: string }) {
       <div className="page-heading">
         <div>
           <span className="eyebrow">
-            ORIGINAL CONTENT · VERSIONED PUBLISHING
+            {t("Curriculum management", "Kelola kurikulum")}
           </span>
           <h1>{t("Content studio", "Studio konten")}</h1>
           <p>
@@ -269,7 +269,26 @@ export function Admin({ tab = "overview" }: { tab?: string }) {
               className={section === s ? "active" : ""}
               href={s === "overview" ? "/admin" : "/admin/" + s}
             >
-              {s}
+              {t(
+                s === "ai" ? "AI" : s,
+                (
+                  {
+                    overview: "Ringkasan",
+                    users: "Pengguna",
+                    curriculum: "Kurikulum",
+                    units: "Unit",
+                    lessons: "Pelajaran",
+                    exercises: "Latihan",
+                    vocabulary: "Kosakata",
+                    grammar: "Tata bahasa",
+                    dialogues: "Dialog",
+                    media: "Media",
+                    ai: "AI",
+                    analytics: "Analitik",
+                    audit: "Audit",
+                  } as Record<string, string>
+                )[s],
+              )}
             </Link>
           ))}
       </nav>
@@ -334,8 +353,8 @@ export function Admin({ tab = "overview" }: { tab?: string }) {
           </h2>
           <p>
             {t(
-              "Use the JSON editor or import one JSON object. All writes are validated by Zod and role checks on the server. CSV and rich drag-and-drop editing are not implemented.",
-              "Gunakan editor JSON atau impor satu objek JSON. Semua perubahan divalidasi Zod dan peran pada server. CSV dan editor drag-and-drop belum tersedia.",
+              "Edit a draft below or import one JSON object. The server validates each change before saving.",
+              "Edit draf di bawah atau impor satu objek JSON. Server memeriksa setiap perubahan sebelum menyimpannya.",
             )}
           </p>
           <label>

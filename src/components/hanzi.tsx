@@ -22,7 +22,7 @@ export function Hanzi() {
     const context = canvas.current?.getContext("2d");
     if (!context) return;
     context.clearRect(0, 0, 300, 300);
-    context.strokeStyle = "#e3eaf4";
+    context.strokeStyle = "#e2e8eb";
     context.lineWidth = 1;
     context.setLineDash([5, 5]);
     for (const value of [75, 150, 225]) {
@@ -37,19 +37,19 @@ export function Hanzi() {
     }
     if (trace)
       guide.paths.forEach((path, i) => {
-        context.strokeStyle = "#b5cbf5";
+        context.strokeStyle = "#a3ded2";
         context.lineWidth = 14;
         context.lineCap = "round";
         context.beginPath();
         context.moveTo(...path[0]);
         context.lineTo(...path[1]);
         context.stroke();
-        context.fillStyle = "#2869f0";
+        context.fillStyle = "#0b7668";
         context.font = "14px Arial";
         context.fillText(String(i + 1), path[0][0] - 18, path[0][1] - 12);
       });
     context.setLineDash([]);
-    context.strokeStyle = "#142033";
+    context.strokeStyle = "#172338";
     context.lineWidth = 13;
     context.lineCap = "round";
     context.lineJoin = "round";
@@ -72,9 +72,6 @@ export function Hanzi() {
     }, 350);
     return () => clearTimeout(timer);
   }, [replay, strokes.length]);
-  useEffect(() => {
-    started.current = Date.now();
-  }, []);
   useEffect(() => {
     started.current = Date.now();
   }, []);
@@ -118,12 +115,12 @@ export function Hanzi() {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">SLOW DOWN. MAKE YOUR MARK.</span>
-          <h1>{t("Your writing studio", "Ruang latihan menulismu")}</h1>
+          <span className="eyebrow">{t("Hanzi", "Hanzi")}</span>
+          <h1>{t("Writing practice", "Latihan menulis")}</h1>
           <p>
             {t(
-              "Four original geometric guides. Real pointer strokes. No recognition claim.",
-              "Empat panduan geometris asli. Goresan pointer nyata. Tanpa klaim pengenalan tulisan.",
+              "Follow the numbered strokes. Turn the guide off to write from memory.",
+              "Ikuti nomor goresan. Matikan panduan untuk menulis dari ingatan.",
             )}
           </p>
         </div>
@@ -132,9 +129,11 @@ export function Hanzi() {
         {Object.keys(strokeGuides).map((c) => (
           <button
             key={c}
+            aria-pressed={c === character}
             className={c === character ? "active" : ""}
             onClick={() => {
               setCharacter(c);
+              setReplay(null);
               setStrokes([]);
               setCurrent([]);
               setMessage("");
@@ -147,6 +146,19 @@ export function Hanzi() {
       </div>
       <div className="writing-layout">
         <section className="card">
+          <div className="section-heading">
+            <strong>
+              {t("Strokes", "Goresan")} {strokes.length} / {guide.paths.length}
+            </strong>
+            <label className="toggle-label">
+              {t("Trace guide", "Panduan jiplak")}{" "}
+              <input
+                type="checkbox"
+                checked={trace}
+                onChange={(e) => setTrace(e.target.checked)}
+              />
+            </label>
+          </div>
           <canvas
             ref={canvas}
             className="writing-canvas"
@@ -159,6 +171,8 @@ export function Hanzi() {
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               active.current = true;
+              setReplay(null);
+              setMessage("");
               setCurrent([point(e)]);
             }}
             onPointerMove={(e) => {
@@ -220,14 +234,6 @@ export function Hanzi() {
             {t("Radical", "Radikal")}:{" "}
             <span className="hanzi">{guide.radical}</span>
           </p>
-          <label className="toggle-label">
-            {t("Trace guide", "Panduan jiplak")}
-            <input
-              type="checkbox"
-              checked={trace}
-              onChange={(e) => setTrace(e.target.checked)}
-            />
-          </label>
           <h3>{t("Stroke sequence", "Urutan goresan")}</h3>
           <div className="stroke-list">
             {guide.paths.map((path, i) => (

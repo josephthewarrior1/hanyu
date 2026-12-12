@@ -66,6 +66,7 @@ export function Onboarding() {
       {list.map(([value, label, desc]) => (
         <button
           key={value}
+          aria-pressed={form[field] === value}
           className={
             form[field] === value ? "choice-card selected" : "choice-card"
           }
@@ -125,9 +126,24 @@ export function Onboarding() {
           ])}
         {step === 2 &&
           options("goal", [
-            ["travel", t("Travel", "Wisata"), "✈"],
-            ["work", t("Work", "Kerja"), "◎"],
-            ["school", t("School", "Sekolah"), "✎"],
+            [
+              "travel",
+              t("Travel", "Wisata"),
+              t("Directions and ordering food", "Tanya arah dan pesan makanan"),
+            ],
+            [
+              "work",
+              t("Work", "Kerja"),
+              t(
+                "Conversations with colleagues",
+                "Mengobrol dengan rekan kerja",
+              ),
+            ],
+            [
+              "school",
+              t("School", "Sekolah"),
+              t("Reading and writing", "Membaca dan menulis"),
+            ],
             [
               "hsk",
               "HSK",
@@ -136,8 +152,16 @@ export function Onboarding() {
                 "Dasar asli; belum dipetakan resmi",
               ),
             ],
-            ["friends", t("Friends", "Teman"), "☀"],
-            ["curiosity", t("Curiosity", "Rasa ingin tahu"), "✦"],
+            [
+              "friends",
+              t("Friends", "Teman"),
+              t("Casual conversation", "Percakapan santai"),
+            ],
+            [
+              "curiosity",
+              t("Curiosity", "Rasa ingin tahu"),
+              t("Exploring Mandarin", "Mengenal bahasa Mandarin"),
+            ],
           ])}
         {step === 3 &&
           options(
@@ -206,7 +230,20 @@ export function Onboarding() {
                     {t("Skip this question", "Lewati pertanyaan")}
                   </option>
                   {(choices as string[]).map((c) => (
-                    <option key={c}>{c}</option>
+                    <option key={c} value={c}>
+                      {i === 0
+                        ? t(
+                            c,
+                            (
+                              {
+                                hello: "halo",
+                                "thank you": "terima kasih",
+                                goodbye: "sampai jumpa",
+                              } as Record<string, string>
+                            )[c],
+                          )
+                        : c}
+                    </option>
                   ))}
                 </select>
               </label>

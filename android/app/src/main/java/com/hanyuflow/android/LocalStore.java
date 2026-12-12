@@ -16,12 +16,19 @@ public final class LocalStore extends SQLiteOpenHelper {
     private final JSONObject curriculum;
     private final JSONObject programData;
     private final ProgramStore program;
+    private final BridgeStore bridge;
+    private final InkStore ink;
+    private final JSONObject stories;
     public LocalStore(Context context) throws Exception {
-        super(context,"hanyuflow-device.db",null,2);
+        super(context,"hanyuflow-device.db",null,3);
         try(java.io.InputStream in=context.getAssets().open("curriculum.json")){java.io.ByteArrayOutputStream buffer=new java.io.ByteArrayOutputStream();byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)buffer.write(bytes,0,n);curriculum=new JSONObject(buffer.toString("UTF-8"));}
         try(java.io.InputStream in=context.getAssets().open("program.json")){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);programData=new JSONObject(out.toString("UTF-8"));}
+        stories=asset(context,"stories.json");
         program=new ProgramStore(getWritableDatabase(),programData,curriculum,System::currentTimeMillis);
+        bridge=new BridgeStore(getWritableDatabase(),asset(context,"bridge.json"),System::currentTimeMillis);
+        ink=new InkStore(getWritableDatabase(),asset(context,"ink.json"),System::currentTimeMillis);
     }
+    private static JSONObject asset(Context context,String name)throws Exception{try(java.io.InputStream in=context.getAssets().open(name)){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));}}
     @Override public void onCreate(SQLiteDatabase db){
         db.execSQL("CREATE TABLE settings (key TEXT PRIMARY KEY,value TEXT NOT NULL)");
         db.execSQL("CREATE TABLE progress (lesson_id TEXT PRIMARY KEY,cursor INTEGER NOT NULL DEFAULT 0,accuracy INTEGER,completed_at INTEGER,started_at INTEGER NOT NULL)");
@@ -32,9 +39,10 @@ public final class LocalStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE practice_points (event_id TEXT PRIMARY KEY,amount INTEGER NOT NULL,kind TEXT NOT NULL,created_at INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE writing (id INTEGER PRIMARY KEY AUTOINCREMENT,character TEXT NOT NULL,strokes TEXT NOT NULL,seconds INTEGER NOT NULL,created_at INTEGER NOT NULL)");
         ProgramStore.createTables(db);
+        BridgeStore.createTables(db);InkStore.createTables(db);
         db.execSQL("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT,lesson_id TEXT UNIQUE,seconds INTEGER NOT NULL,created_at INTEGER NOT NULL)");
     }
-    @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){if(oldVersion==1&&newVersion==2){ProgramStore.createTables(db);ProgramStore.migrateLegacyMistakes(db);}else throw new IllegalStateException("Unsupported migration");}
+    @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion){if(oldVersion<1||newVersion!=3)throw new IllegalStateException("Unsupported migration");if(oldVersion<2){ProgramStore.createTables(db);ProgramStore.migrateLegacyMistakes(db);}if(oldVersion<3){BridgeStore.createTables(db);InkStore.createTables(db);}}
     private String setting(String key,String fallback){try(Cursor c=getReadableDatabase().rawQuery("SELECT value FROM settings WHERE key=?",new String[]{key})){return c.moveToFirst()?c.getString(0):fallback;}}
     private void putSetting(String key,String value){ContentValues v=new ContentValues();v.put("key",key);v.put("value",value);getWritableDatabase().insertWithOnConflict("settings",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
     public synchronized JSONObject profile() throws Exception {return new JSONObject(setting("profile",new JSONObject().put("name","Pelajar").put("locale","id").put("experience","beginner").put("goal","travel").put("dailyMinutes",10).put("timezone",TimeZone.getDefault().getID()).put("onboardingStep",0).put("onboardingDone",false).put("pinyin",true).put("theme","light").put("favorites",new JSONArray()).toString()));}
@@ -95,9 +103,32 @@ public final class LocalStore extends SQLiteOpenHelper {
         }finally{db.endTransaction();}
     }
     private JSONArray rows(String sql)throws Exception {JSONArray result=new JSONArray();try(Cursor c=getReadableDatabase().rawQuery(sql,null)){while(c.moveToNext()){JSONObject row=new JSONObject();for(int i=0;i<c.getColumnCount();i++)row.put(c.getColumnName(i),c.isNull(i)?JSONObject.NULL:c.getType(i)==Cursor.FIELD_TYPE_INTEGER?c.getLong(i):c.getType(i)==Cursor.FIELD_TYPE_FLOAT?c.getDouble(i):c.getString(i));result.put(row);}}return result;}
+    private JSONObject storyProgress() throws Exception {
+        return new JSONObject(setting("story_progress", "{}"));
+    }
+    public synchronized JSONObject storyStep(JSONObject input) throws Exception {
+        String id=input.getString("id");
+        JSONObject story=stories.getJSONObject(id);
+        JSONObject saved=storyProgress();
+        int previous=saved.optInt(id,0);
+        int step=StoryRules.advance(story,previous,input);
+        long now=System.currentTimeMillis();
+        SQLiteDatabase db=getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (step != previous) putSetting("story_progress",saved.put(id,step).toString());
+            if (step==5 && previous<5) {
+                db.execSQL("INSERT OR IGNORE INTO practice_points(event_id,amount,kind,created_at) VALUES(?,?,?,?)",
+                    new Object[]{"story:"+id,10,"STORY",now});
+                recordStreak(now);
+            }
+            db.setTransactionSuccessful();
+            return new JSONObject().put("step",step).put("points",step==5 && previous<5 ? 10 : 0);
+        } finally {db.endTransaction();}
+    }
     public synchronized JSONObject state()throws Exception {
         long now=System.currentTimeMillis();JSONObject p=profile();JSONArray activity=rows("SELECT amount,kind,created_at FROM practice_points ORDER BY created_at");int points=0;for(int i=0;i<activity.length();i++)points+=activity.getJSONObject(i).getInt("amount");String last=setting("streak_day",null);int streak=Integer.parseInt(setting("streak_count","0"));String today=LearningRules.day(now,p.getString("timezone"));if(last==null||LocalDate.parse(last).plusDays(1).isBefore(LocalDate.parse(today)))streak=0;
-        return new JSONObject().put("now",now).put("profile",p).put("progress",rows("SELECT * FROM progress")).put("reviews",rows("SELECT * FROM reviews ORDER BY due")).put("activity",activity).put("points",points).put("streak",streak).put("writing",rows("SELECT id,character,seconds,created_at FROM writing")).put("sessions",rows("SELECT * FROM sessions")).put("program",program.summary(p.getString("timezone"))).put("mode","DEVICE_PRACTICE").put("serverVerified",false);
+        return new JSONObject().put("now",now).put("profile",p).put("stories",storyProgress()).put("progress",rows("SELECT * FROM progress")).put("reviews",rows("SELECT * FROM reviews ORDER BY due")).put("activity",activity).put("points",points).put("streak",streak).put("writing",rows("SELECT id,character,seconds,created_at FROM writing")).put("sessions",rows("SELECT * FROM sessions")).put("program",program.summary(p.getString("timezone"))).put("bridge",bridge.summary(p.getString("timezone"))).put("ink",ink.summary()).put("mode","DEVICE_PRACTICE").put("serverVerified",false);
     }
     public synchronized JSONObject programStart(JSONObject input)throws Exception{return program.start(input.getString("id"),input.optBoolean("restart"),profile().getString("timezone"));}
     public synchronized JSONObject programAttempt(JSONObject input)throws Exception{return program.attempt(input);}
@@ -105,10 +136,20 @@ public final class LocalStore extends SQLiteOpenHelper {
     public synchronized JSONObject programComplete(String id)throws Exception{JSONObject result=program.complete(id);if(result.optInt("points")>0)recordStreak(System.currentTimeMillis());return result;}
     public synchronized JSONObject programMistakes()throws Exception{return program.mistakes();}
     public synchronized JSONObject programPractice(JSONObject input)throws Exception{return program.practice(input);}
-    public synchronized boolean validSpeakingPhrase(String phrase)throws Exception{return program.validSpeakingPhrase(phrase);}
-    public synchronized JSONObject recordSpeaking(String phrase,long ms)throws Exception{return program.recordSpeaking(phrase,ms);}
-    public synchronized JSONObject speakingSelfCheck(JSONObject input)throws Exception{return program.selfCheck(input.getString("id"),input.getString("value"));}
+    public synchronized JSONObject bridgeStart(JSONObject input)throws Exception{return bridge.start(input.getString("id"),input.optBoolean("restart"),profile().getString("timezone"));}
+    public synchronized JSONObject bridgeAttempt(JSONObject input)throws Exception{return bridge.attempt(input);}
+    public synchronized JSONObject bridgeHelp(JSONObject input)throws Exception{return bridge.help(input);}
+    public synchronized JSONObject bridgeComplete(String id)throws Exception{JSONObject r=bridge.complete(id);if(r.optInt("points")>0)recordStreak(System.currentTimeMillis());return r;}
+    public synchronized JSONObject bridgeDraft(JSONObject in)throws Exception{return bridge.draft(in);}
+    public synchronized JSONObject bridgeMessage(JSONObject in)throws Exception{return bridge.message(in);}
+    public synchronized JSONObject inkStart(JSONObject in)throws Exception{return ink.start(in);}
+    public synchronized JSONObject inkDraft(JSONObject in)throws Exception{return ink.draft(in);}
+    public synchronized JSONObject inkHelp(String id)throws Exception{return ink.help(id);}
+    public synchronized JSONObject inkCheck(JSONObject in)throws Exception{return ink.check(in);}
+    public synchronized boolean validSpeakingPhrase(String phrase)throws Exception{return program.validSpeakingPhrase(phrase)||bridge.validSpeakingPhrase(phrase);}
+    public synchronized JSONObject recordSpeaking(String phrase,long ms)throws Exception{return bridge.validSpeakingPhrase(phrase)?bridge.recordSpeaking(phrase,ms):program.recordSpeaking(phrase,ms);}
+    public synchronized JSONObject speakingSelfCheck(JSONObject input)throws Exception{return bridge.hasSpeaking(input.getString("id"))?bridge.selfCheck(input.getString("id"),input.getString("value")):program.selfCheck(input.getString("id"),input.getString("value"));}
     public synchronized JSONObject saveWriting(JSONObject input)throws Exception {String character=input.getString("character");if(!java.util.Arrays.asList("一","二","三","十").contains(character)||input.getJSONArray("strokes").length()<1||input.toString().length()>150000)throw new IllegalArgumentException("Invalid writing session");int seconds=Math.max(0,Math.min(1800,input.getInt("seconds")));getWritableDatabase().execSQL("INSERT INTO writing(character,strokes,seconds,created_at) VALUES (?,?,?,?)",new Object[]{character,input.getJSONArray("strokes").toString(),seconds,System.currentTimeMillis()});return new JSONObject().put("saved",true);}
-    public synchronized JSONObject exportData()throws Exception {return state().put("programData",program.export()).put("attempts",rows("SELECT * FROM attempts")).put("reviewHistory",rows("SELECT * FROM review_log")).put("writingData",rows("SELECT * FROM writing"));}
-    public synchronized void clearData(){SQLiteDatabase db=getWritableDatabase();db.beginTransaction();try{ProgramStore.clear(db);for(String table:java.util.Arrays.asList("settings","progress","attempts","reviews","review_log","practice_points","writing","sessions"))db.delete(table,null,null);db.setTransactionSuccessful();}finally{db.endTransaction();}}
+    public synchronized JSONObject exportData()throws Exception {return state().put("bridgeData",bridge.export()).put("inkData",ink.export()).put("programData",program.export()).put("attempts",rows("SELECT * FROM attempts")).put("reviewHistory",rows("SELECT * FROM review_log")).put("writingData",rows("SELECT * FROM writing"));}
+    public synchronized void clearData(){SQLiteDatabase db=getWritableDatabase();db.beginTransaction();try{BridgeStore.clear(db);InkStore.clear(db);ProgramStore.clear(db);for(String table:java.util.Arrays.asList("settings","progress","attempts","reviews","review_log","practice_points","writing","sessions"))db.delete(table,null,null);db.setTransactionSuccessful();}finally{db.endTransaction();}}
 }

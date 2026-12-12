@@ -1,4 +1,6 @@
 "use client";
+import { stories } from "../../android/web/stories";
+import { DialogueLibrary, DialoguePractice } from "./dialogue-practice";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { Mic, Square, Trash2, Send } from "lucide-react";
@@ -35,6 +37,15 @@ export function Speaking({ scenario }: { scenario?: string }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const selected = scenarios.find((s) => s[0] === scenario);
+  const story = stories.find((s) => "story-" + s.id === scenario);
+  if (story)
+    return (
+      <DialoguePractice
+        key={story.id}
+        story={story}
+        recorder={<Recorder status={status} onTranscript={setText} />}
+      />
+    );
   async function send() {
     setBusy(true);
     setError("");
@@ -80,16 +91,18 @@ export function Speaking({ scenario }: { scenario?: string }) {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">FIND YOUR VOICE</span>
+          <span className="eyebrow">
+            {t("Speaking practice", "Latihan bicara")}
+          </span>
           <h1>
             {selected
               ? t(selected[2], selected[3])
-              : t("Make Mandarin your own", "Buat Mandarin jadi milikmu")}
+              : t("Everyday conversations", "Percakapan sehari-hari")}
           </h1>
           <p>
             {t(
-              "Practice aloud. Listen back. Build confidence without a fabricated score.",
-              "Latih suara. Dengarkan kembali. Tingkatkan percaya diri tanpa skor buatan.",
+              "Listen to a line, speak your part and check your understanding.",
+              "Dengarkan contoh, ucapkan bagianmu, lalu cek pemahamanmu.",
             )}
           </p>
         </div>
@@ -97,6 +110,12 @@ export function Speaking({ scenario }: { scenario?: string }) {
           <Link href="/speaking">← {t("All scenarios", "Semua skenario")}</Link>
         )}
       </div>
+      {!scenario && (
+        <>
+          <DialogueLibrary />
+          <h2>{t("Recorder and tutor", "Perekam dan tutor")}</h2>
+        </>
+      )}
       <div className="notice">
         <div>
           <strong>
@@ -147,9 +166,13 @@ export function Speaking({ scenario }: { scenario?: string }) {
               value={support}
               onChange={(e) => setSupport(e.target.value)}
             >
-              <option value="chinese">Mandarin only</option>
+              <option value="chinese">
+                {t("Mandarin only", "Hanya Mandarin")}
+              </option>
               <option value="pinyin">Mandarin + pinyin</option>
-              <option value="translated">Mandarin + translation</option>
+              <option value="translated">
+                {t("Mandarin + translation", "Mandarin + terjemahan")}
+              </option>
             </select>
           </label>
           {scenario === "custom" && (

@@ -10,3 +10,6 @@ android/handwriting/vendor/** -whitespace
 prisma/**/migration.sql -text -whitespace
 docs/*native-test-output.txt -whitespace
 docs/android-correction-reproduction-before.txt -whitespace
+*.zip binary
+*.woff2 binary
+android/app/src/main/assets/handwriting/** -text -whitespace

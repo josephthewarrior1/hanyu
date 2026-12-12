@@ -163,5 +163,5 @@ export const androidLegacyLessons=lessonDrafts.map(l=>({...l,exercises:l.exercis
  const pair=legacyWords.filter(w=>l.vocabulary.includes(w.id));const target=i===2||i===6?pair[1]:pair[0];
  return {...e,hint:i===5?bi('Match each word separately.','Padankan arti setiap kata secara terpisah.'):bi(`Think of ${target.translation.en}.`,`Ingat arti ${target.translation.id}.`)};
 })}));
-export const androidGrammar=legacyGrammar.map(g=>g.id==='numbers'?{...g,examples:[{hanzi:'三个 人'.replace(' ',''),pinyin:'sān ge rén',translation:bi('Three people.','Tiga orang.')}]}:g);
+export const androidGrammar=legacyGrammar;
 export const guidedTexts=[...new Set(courses.flatMap(c=>[c.speakText,...c.dialogues.flat().map(e=>e.text)]).filter(Boolean))];

@@ -70,6 +70,11 @@ export function AudioButton({
     },
     [],
   );
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(""), 5500);
+    return () => window.clearTimeout(timer);
+  }, [error]);
   function play() {
     setError("");
     if (user && !user.profile.audio) {
@@ -122,6 +127,7 @@ export function AudioButton({
     <span className="audio-wrap">
       <button
         className="icon-button"
+        aria-busy={speaking}
         onClick={play}
         aria-label={t(
           slow ? "Play slowly" : "Play Mandarin audio",

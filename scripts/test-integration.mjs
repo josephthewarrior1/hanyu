@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, closeSync, openSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 const databasePath = path
@@ -13,6 +13,7 @@ const env = {
 const run = (file, args) =>
   execFileSync(process.execPath, [file, ...args], { stdio: "inherit", env });
 try {
+  closeSync(openSync(databasePath, "a"));
   run("node_modules/prisma/build/index.js", [
     "generate",
     "--schema",
@@ -24,7 +25,7 @@ try {
     "--schema",
     "prisma/local/schema.prisma",
   ]);
-  run("node_modules/tsx/dist/cli.mjs", ["prisma/seed.ts"]);
+  run("--import", ["tsx", "prisma/seed.ts"]);
   run("node_modules/vitest/vitest.mjs", ["run"]);
 } finally {
   const local =

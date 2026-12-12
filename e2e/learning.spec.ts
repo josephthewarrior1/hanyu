@@ -68,7 +68,7 @@ test.describe.serial("verified local learning experience", () => {
       .getByRole("link", { name: "Continue learning", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Meet 你好", exact: true }),
+      page.getByRole("heading", { name: seeded.title.en, exact: true }),
     ).toBeVisible();
     const voices = await page.evaluate(() =>
       speechSynthesis.getVoices().map((v) => ({ name: v.name, lang: v.lang })),

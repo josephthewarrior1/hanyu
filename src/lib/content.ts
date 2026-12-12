@@ -1,5 +1,6 @@
-export type Bilingual = { en: string; id: string };
-export const bi = (en: string, id: string): Bilingual => ({ en, id });
+import { bi, type Bilingual } from "./bilingual";
+export { bi, type Bilingual } from "./bilingual";
+import { wordCoaching } from "./word-coaching";
 export type Word = {
   id: string;
   hanzi: string;
@@ -824,10 +825,45 @@ const rows: {
 export const units = rows.map((r, i) => ({
   id: r.id,
   title: r.title,
-  description: bi(
-    "Small steps. Useful words. Real practice.",
-    "Langkah kecil, kata berguna, latihan nyata.",
-  ),
+  description: [
+    bi(
+      "Greet classmates and teachers, thank them, then say goodbye.",
+      "Sapa teman dan guru, ucapkan terima kasih, lalu berpamitan.",
+    ),
+    bi(
+      "Count people and everyday objects.",
+      "Hitung orang dan benda sehari-hari.",
+    ),
+    bi("Introduce your family and friends.", "Kenalkan keluarga dan temanmu."),
+    bi(
+      "Ask for food and drinks at the table.",
+      "Minta makanan dan minuman di meja makan.",
+    ),
+    bi(
+      "Talk about the time and your plans for today.",
+      "Sebutkan jam dan rencanamu hari ini.",
+    ),
+    bi(
+      "Ask about prices and decide what to buy.",
+      "Tanyakan harga dan pilih barang yang ingin kamu beli.",
+    ),
+    bi(
+      "Ask where a place is and follow directions.",
+      "Tanyakan lokasi dan ikuti petunjuk arah.",
+    ),
+    bi(
+      "Describe your day from morning to night.",
+      "Ceritakan kegiatanmu dari pagi hingga malam.",
+    ),
+    bi(
+      "Chat about sports, music and movies.",
+      "Bicarakan olahraga, musik, dan film.",
+    ),
+    bi(
+      "Ask someone’s name and keep the conversation going.",
+      "Tanyakan nama dan lanjutkan obrolan.",
+    ),
+  ][i],
   icon: r.icon,
   order: i + 1,
 }));
@@ -844,48 +880,72 @@ export const words: Word[] = rows.flatMap((r) =>
     topic: r.id,
   })),
 );
-export const grammar = rows.map((r) => ({
-  id: r.id,
-  title: r.title,
-  pattern: r.grammar[0],
-  explanation: bi(r.grammar[2], r.grammar[3]),
-  examples: [
-    {
-      hanzi: r.grammar[1],
-      pinyin:
-        r.words.find(
-          (w) =>
-            w[4].replace(/[。！？]/g, "") ===
-            r.grammar[1].replace(/[。！？]/g, ""),
-        )?.[5] ?? r.words[0][5],
-      translation: r.words.find(
-        (w) =>
-          w[4].replace(/[。！？]/g, "") ===
-          r.grammar[1].replace(/[。！？]/g, ""),
-      )
-        ? bi(
-            r.words.find(
-              (w) =>
-                w[4].replace(/[。！？]/g, "") ===
-                r.grammar[1].replace(/[。！？]/g, ""),
-            )![6],
-            r.words.find(
-              (w) =>
-                w[4].replace(/[。！？]/g, "") ===
-                r.grammar[1].replace(/[。！？]/g, ""),
-            )![7],
-          )
-        : bi(
-            "See the linked lesson examples.",
-            "Lihat contoh pelajaran terkait.",
-          ),
-    },
-  ],
-  commonErrors: bi(
-    "Keep the word order shown in the pattern.",
-    "Perhatikan urutan kata pada pola.",
+const patternTips: Record<string, Bilingual> = {
+  greetings: bi(
+    "Use 您好 for a polite greeting. 你们好 addresses a group.",
+    "Sapa seseorang dengan 您好 untuk menunjukkan rasa hormat. Pakai 你们好 untuk menyapa kelompok.",
   ),
-}));
+  numbers: bi(
+    "Use 两个人 for two people. Put 个 between the number and 人.",
+    "Dua orang disebut 两个人. Letakkan 个 di antara angka dan 人.",
+  ),
+  family: bi(
+    "With close relatives you can drop 的, as in 我妈妈.",
+    "Untuk keluarga dekat, 的 boleh dihilangkan. 我妈妈 berarti ibu saya.",
+  ),
+  food: bi(
+    "想喝 means you feel like drinking. Put the drink after 喝.",
+    "想喝 berarti ingin minum. Sebutkan minumannya sesudah 喝.",
+  ),
+  time: bi(
+    "今天 can come before or after 我, but comes before 学习.",
+    "今天 boleh di depan atau sesudah 我. Keduanya mendahului 学习.",
+  ),
+  shopping: bi(
+    "Put the item before 多少钱. You do not need 吗.",
+    "Sebut barangnya sebelum 多少钱. Tidak perlu menambahkan 吗.",
+  ),
+  directions: bi(
+    "在 introduces a location. Put the place you are describing first.",
+    "在 menunjukkan lokasi. Sebut dulu tempat yang ingin kamu jelaskan.",
+  ),
+  routines: bi(
+    "每天 means every day. Place it before the action.",
+    "每天 berarti setiap hari. Taruh sebelum kata kerja.",
+  ),
+  hobbies: bi(
+    "An activity can follow 喜欢 directly. No extra 是 is needed.",
+    "Kegiatan bisa langsung mengikuti 喜欢 tanpa menambahkan 是.",
+  ),
+  conversations: bi(
+    "To ask a yes-or-no question, keep the statement order and add 吗.",
+    "Untuk pertanyaan ya atau tidak, pertahankan urutan kalimat lalu tambahkan 吗.",
+  ),
+};
+export const grammar = rows.map((r) => {
+  const hanzi = r.grammar[1];
+  const sample = r.words.find(
+    (w) => w[4].replace(/[。！？]/g, "") === hanzi.replace(/[。！？]/g, ""),
+  );
+  if (!sample && hanzi !== "三个人")
+    throw new Error("Missing grammar example for " + r.id);
+  return {
+    id: r.id,
+    title: r.title,
+    pattern: r.grammar[0],
+    explanation: bi(r.grammar[2], r.grammar[3]),
+    examples: [
+      {
+        hanzi,
+        pinyin: sample?.[5] ?? "sān ge rén",
+        translation: sample
+          ? bi(sample[6], sample[7])
+          : bi("Three people.", "Tiga orang."),
+      },
+    ],
+    commonErrors: patternTips[r.id],
+  };
+});
 export const lessonDrafts = units.flatMap((u) =>
   [0, 1, 2].map((n) => {
     const pair = words.filter((w) => w.topic === u.id).slice(n * 2, n * 2 + 2);
@@ -922,14 +982,8 @@ export const lessonDrafts = units.flatMap((u) =>
       id: `${u.id}-${n + 1}`,
       unitId: u.id,
       order: n + 1,
-      title: bi(
-        [`Meet ${a.hanzi}`, `Use ${a.hanzi}`, `Try ${a.hanzi}`][n],
-        [`Kenali ${a.hanzi}`, `Gunakan ${a.hanzi}`, `Latih ${a.hanzi}`][n],
-      ),
-      objective: bi(
-        `Understand ${a.translation.en} and ${b.translation.en}, then build a useful sentence.`,
-        `Pahami ${a.translation.id} dan ${b.translation.id}, lalu susun kalimat berguna.`,
-      ),
+      title: wordCoaching[`${u.id}-${n + 1}`].title,
+      objective: wordCoaching[`${u.id}-${n + 1}`].tip,
       estimatedMinutes: 5,
       threshold: 70,
       vocabulary: pair.map((w) => w.id),

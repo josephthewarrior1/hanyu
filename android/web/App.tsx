@@ -7,22 +7,43 @@ import React, {
   useCallback,
 } from "react";
 import { createRoot } from "react-dom/client";
-import {program as learningProgram} from "./program";
-import { illustration } from "./illustrations";
-import {Academy,ProgramRunner,Mistakes,GuidedRecording,MasteryPanel,type ProgramState} from "./ProgramUI";
 import {
-  BookOpen,
-  Layers,
+  BridgeHub,
+  BridgeRunner,
+  BridgeMessage,
+  BridgeEvidence,
+  type BridgeState,
+} from "./BridgeUI";
+import { InkHub, InkTask, type InkState } from "./InkUI";
+import { bridgeProgram } from "./bridge-program";
+import {
+  LearnHome,
+  Quick,
+  Practice,
+  TopBar,
+  Navigation,
+  Welcome,
+  Profile as ProfileScreen,
+  isFocus,
+  isTab,
+} from "./Studio";
+import { StoryList, StoryPlayer } from "./StoryPlayer";
+import { illustration } from "./illustrations";
+import {
+  Academy,
+  ProgramRunner,
+  Mistakes,
+  GuidedRecording,
+  MasteryPanel,
+  type ProgramState,
+} from "./ProgramUI";
+import {
   Mic,
-  Library,
-  UserRound,
   Volume2,
   ArrowRight,
   Check,
   X,
-  Flame,
   Trophy,
-  Settings,
   Star,
   Undo2,
   Trash2,
@@ -74,7 +95,10 @@ type Review = {
   lapses: number;
 };
 export type DeviceState = {
+  stories: Record<string, number>;
   program: ProgramState;
+  bridge: BridgeState;
+  ink: InkState;
   now: number;
   profile: Profile;
   progress: Progress[];
@@ -148,27 +172,69 @@ const Context = createContext<{
   notice: (v: string) => void;
 }>(null!);
 export const useApp = () => useContext(Context);
-export function Mascot({ mood = "wave", className = "" }: { mood?: string; className?: string }) {
-  return <img src="mascot/pinyin.png" alt="Pinyin" className={`pinyin-mascot ${mood} ${className}`} width="140" height="150" />;
+export function Mascot({
+  mood = "wave",
+  className = "",
+}: {
+  mood?: string;
+  className?: string;
+}) {
+  return (
+    <img
+      src="mascot/pinyin.png"
+      alt="Pinyin"
+      className={`pinyin-mascot ${mood} ${className}`}
+      width="140"
+      height="150"
+    />
+  );
 }
-function Audio({ text, slow = false }: { text: string; slow?: boolean }) {
+export function Audio({
+  text,
+  slow = false,
+}: {
+  text: string;
+  slow?: boolean;
+}) {
   const { notice, t } = useApp();
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const listen = (event: Event) => {
       const e = (event as CustomEvent).detail;
       if (e.type !== "audio") return;
-      setPlaying(e.data.text === text && Math.abs(e.data.speed - (slow ? .65 : 1)) < .001 && e.data.status === "playing" && e.data.isPlaying);
+      setPlaying(
+        e.data.text === text &&
+          Math.abs(e.data.speed - (slow ? 0.65 : 1)) < 0.001 &&
+          e.data.status === "playing" &&
+          e.data.isPlaying,
+      );
       if (e.data.status === "error") notice(e.data.error);
     };
     window.addEventListener("hanyu-native", listen);
     return () => window.removeEventListener("hanyu-native", listen);
   }, [text, slow, notice]);
-  return <button className={`icon-button audio-button ${playing ? "playing" : ""}`} data-audio-text={text} data-audio-speed={slow ? .65 : 1}
-    aria-label={t(slow ? "Play slowly" : "Play Mandarin", slow ? "Putar perlahan" : "Putar Mandarin")} aria-pressed={playing}
-    onClick={() => { try { native("speak", { text, slow }); } catch (e) { notice((e as Error).message); } }}>
-    <Volume2 size={22} />{slow && <small>0.65x</small>}
-  </button>;
+  return (
+    <button
+      className={`icon-button audio-button ${playing ? "playing" : ""}`}
+      data-audio-text={text}
+      data-audio-speed={slow ? 0.65 : 1}
+      aria-label={t(
+        slow ? "Play slowly" : "Play Mandarin",
+        slow ? "Putar perlahan" : "Putar Mandarin",
+      )}
+      aria-pressed={playing}
+      onClick={() => {
+        try {
+          native("speak", { text, slow });
+        } catch (e) {
+          notice((e as Error).message);
+        }
+      }}
+    >
+      <Volume2 size={22} />
+      {slow && <small>0.65x</small>}
+    </button>
+  );
 }
 function App() {
   const [content, setContent] = useState<Curriculum | null>(null),
@@ -201,17 +267,23 @@ function App() {
     (next: string) => {
       if (next !== route) {
         native("audioStop");
-        history.current.push(route);
+        if (isTab(next))
+          history.current = next === "dashboard" ? [] : ["dashboard"];
+        else if (!isFocus(route.split("/")[0])) history.current.push(route);
+        refresh();
         setRoute(next);
         window.scrollTo(0, 0);
       }
     },
-    [route],
+    [route, refresh],
   );
   useEffect(() => {
     window.handleAndroidBack = () => {
       if (
-        (route.startsWith("lesson/") || route.startsWith("program/")) &&
+        (route.startsWith("lesson/") ||
+          route.startsWith("program/") ||
+          route.startsWith("bridge-lesson/") ||
+          route.startsWith("ink-task/")) &&
         !confirm(
           state?.profile.locale === "en"
             ? "Leave the lesson? Your saved answers remain on this device."
@@ -219,6 +291,7 @@ function App() {
         )
       )
         return true;
+      refresh();
       if (history.current.length) {
         native("audioStop");
         setRoute(history.current.pop()!);
@@ -234,7 +307,7 @@ function App() {
     return () => {
       delete window.handleAndroidBack;
     };
-  }, [route, state?.profile.locale]);
+  }, [route, state?.profile.locale, refresh]);
   useEffect(() => {
     if (state) {
       document.documentElement.lang = state.profile.locale;
@@ -259,37 +332,43 @@ function App() {
       state.profile.locale === "en" ? en : id,
     b = (v: Bilingual) => v[state.profile.locale];
   const [page, id] = route.split("/");
-  const nav = [
-    ["learn", BookOpen, t("Learn", "Belajar")],
-    ["review", Layers, t("Review", "Review")],
-    ["speaking", Mic, t("Speak", "Bicara")],
-    ["vocabulary", Library, t("Vocabulary", "Kosakata")],
-    ["profile", UserRound, t("Profile", "Profil")],
-  ] as const;
+  const focus = isFocus(page);
   return (
     <Context.Provider
       value={{ content, state, refresh, t, b, go, notice: setNotice }}
     >
-      <div className={"android-app " + (page === "lesson" || page === "program" ? "is-lesson" : "")}>
-        <header className="mobile-header">
-          <button className="text-link" onClick={() => go("dashboard")}>
-            <span className="brand">
-              <img className="brand-pinyin" src="mascot/pinyin.png" alt="" width="32" height="36" />Hanyu<span>Flow</span>
-            </span>
-          </button>
-          <span className="android-mode">
-            {t("Offline ready", "Siap offline")}
-          </span>
-        </header>
-        <main id="main" className="android-content">
+      <div
+        className={"android-app " + (focus ? "is-lesson" : "")}
+        data-page={page}
+      >
+        {!focus && <TopBar route={route} />}
+        <main key={route} id="main" className="android-content">
           {!state.profile.onboardingDone ? (
             <Onboarding />
           ) : page === "dashboard" ? (
-            <Dashboard />
+            <LearnHome />
           ) : page === "learn" ? (
+            <LearnHome library initial={id} />
+          ) : page === "stories" ? (
+            <StoryList />
+          ) : page === "story" ? (
+            <StoryPlayer id={id} />
+          ) : page === "practice" ? (
+            <Practice />
+          ) : page === "quick" ? (
+            <Quick />
+          ) : page === "academy" ? (
             <Academy />
+          ) : page === "bridge" ? (
+            <BridgeHub />
+          ) : page === "bridge-lesson" ? (
+            <BridgeRunner key={id} id={id} />
+          ) : page === "bridge-message" ? (
+            <BridgeMessage key={id} id={id} />
+          ) : page === "ink-task" ? (
+            <InkTask key={id} id={id} />
           ) : page === "legacy" ? (
-            <Learn id={id} />
+            <LearnHome library initial="words" />
           ) : page === "program" ? (
             <ProgramRunner id={id} />
           ) : page === "mistakes" ? (
@@ -307,43 +386,24 @@ function App() {
           ) : page === "speaking" ? (
             <Speaking />
           ) : page === "hanzi" ? (
+            <InkHub />
+          ) : page === "legacy-writing" ? (
             <Writing />
           ) : page === "profile" ? (
-            <ProfilePage />
+            <ProfileScreen />
           ) : page === "settings" ? (
             <SettingsPage />
           ) : page === "progress" ? (
-            <><MasteryPanel/><ProgressPage /></>
+            <>
+              <ProgressPage />
+              <MasteryPanel />
+              <BridgeEvidence />
+            </>
           ) : (
-            <Dashboard />
+            <LearnHome />
           )}
         </main>
-        {state.profile.onboardingDone && !(route.startsWith("lesson/") || route.startsWith("program/")) && (
-          <nav
-            className="bottom-nav"
-            aria-label={t("Main navigation", "Navigasi utama")}
-          >
-            {nav.map(([href, Icon, label]) => (
-              <button
-                key={href}
-                onClick={() => go(href)}
-                className={"text-link nav-item " + (page === href ? "active" : "")}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 4,
-                  fontSize: 10,
-                  color: page === href ? "var(--blue)" : "var(--muted)",
-                  padding: 0,
-                  minWidth: 55,
-                }}
-              >
-                <Icon size={24} strokeWidth={2.6} />
-                <span>{label}</span>
-              </button>
-            ))}
-          </nav>
-        )}
+        {state.profile.onboardingDone && !focus && <Navigation page={page} />}
         {notice && (
           <div className="native-error" role="status">
             <span>{notice}</span>
@@ -361,6 +421,7 @@ function Onboarding() {
   const [profile, setProfile] = useState(state.profile),
     [answers, setAnswers] = useState(["", "", ""]);
   const step = profile.onboardingStep;
+  const [custom, setCustom] = useState(step !== 0);
   function next(value: number, done = false) {
     try {
       native("profile", {
@@ -375,6 +436,10 @@ function Onboarding() {
       notice((e as Error).message);
     }
   }
+  if (!custom)
+    return (
+      <Welcome start={() => next(0, true)} custom={() => setCustom(true)} />
+    );
   const choices = (
     key: keyof Profile,
     list: [string | number, Bilingual][],
@@ -396,7 +461,6 @@ function Onboarding() {
   );
   return (
     <div className="onboarding">
-      <Mascot className="onboarding-pinyin" />
       <span className="eyebrow">
         {t(`STEP ${step + 1} OF 6`, `LANGKAH ${step + 1} DARI 6`)}
       </span>
@@ -415,22 +479,6 @@ function Onboarding() {
           ][step]
         }
       </h1>
-      <p>
-        {t(
-          "Lessons and progress work offline on this phone. No server account is created.",
-          "Pelajaran dan progres bekerja offline di ponsel ini. Akun server tidak dibuat.",
-        )}
-      </p>
-      <button className="button full" onClick={() => next(step, true)}>
-        {t("Start now", "Mulai langsung")}
-        <ArrowRight size={18} />
-      </button>
-      <p className="subtitle" style={{ marginTop: 12 }}>
-        {t(
-          "Personalization below is optional. No login or AI setup is needed.",
-          "Personalisasi di bawah opsional. Tidak perlu login atau menyiapkan AI.",
-        )}
-      </p>
       {step === 0 && (
         <>
           <label>
@@ -531,8 +579,7 @@ function Onboarding() {
       <div className="onboarding-actions">
         <button
           className="button ghost"
-          disabled={step === 0}
-          onClick={() => next(step - 1)}
+          onClick={() => (step === 0 ? setCustom(false) : next(step - 1))}
         >
           {t("Back", "Kembali")}
         </button>
@@ -546,73 +593,10 @@ function Onboarding() {
           <ArrowRight size={17} />
         </button>
       </div>
-      <div className="notice">
-        {t(
-          "Device practice points are local records, not server-verified XP. Cloud login and AI require a configured reachable HTTPS backend.",
-          "Poin latihan perangkat adalah catatan lokal, bukan XP terverifikasi server. Login cloud dan AI memerlukan backend HTTPS yang dapat dijangkau.",
-        )}
-      </div>
+      <button className="hf-skip" onClick={() => next(step, true)}>
+        {t("Skip and start", "Lewati dan mulai")}
+      </button>
     </div>
-  );
-}
-function Dashboard() {
-  const { state, content, t, go } = useApp();
-  const done=state.progress.filter(p=>p.completed_at),due=state.reviews.filter(r=>r.due<=state.now).length;
-  const next=state.progress.find(p=>!p.completed_at)?.lesson_id??content.lessons.find(l=>!done.some(p=>p.lesson_id===l.id))?.id;
-  return <>
-    <div className="learning-counters" aria-label={t("Your device progress", "Kemajuan perangkatmu")}>
-      <span><Flame size={21}/><strong>{state.streak}</strong><small>{t("day streak","hari beruntun")}</small></span>
-      <span><Star size={21}/><strong>{state.points}</strong><small>{t("practice points","poin latihan")}</small></span>
-      <span><BookOpen size={21}/><strong>{done.length}/30</strong><small>{t("original practice","latihan lama")}</small></span>
-    </div>
-    <div className="hello-strip"><div><h1>{t(`Hello, ${state.profile.name.split(" ")[0]}.`,`Halo, ${state.profile.name.split(" ")[0]}.`)}</h1><p>{t("A little Mandarin, every day.","Sedikit Mandarin, setiap hari.")}</p></div>
-      <button className="button" onClick={()=>{const active=state.program.runs.find(r=>r.status==="ACTIVE"),fresh=learningProgram.courses.find(c=>!state.program.runs.some(r=>r.course_id===c.id&&r.status==="DONE"));go(active?"program/"+active.course_id:fresh?"program/"+fresh.id:next?"lesson/"+next:"learn");}}>{t("Continue learning","Lanjut belajar")}<Play size={16}/></button></div>
-    <section className="card"><h2>{t("Foundation and everyday action","Fondasi dan penggunaan sehari-hari")}</h2><p>{state.program.completedCourses}/10 {t("guided modules; existing practice stays below","modul terbimbing; latihan lama tetap di bawah")}</p><button className="button" onClick={()=>go("learn")}>{t("Open the guided path","Buka jalur terbimbing")}</button><button className="button ghost" onClick={()=>go("mistakes")}>{t("Practice mistakes","Latih kesalahan")}</button></section>
-    <Roadmap compact/>
-    <button className="review-shortcut" onClick={()=>go("review")}><Layers/><span><strong>{t("Grow your vocabulary","Rawat kosakatamu")}</strong><small>{due} {t("words ready to review","kata siap direview")}</small></span><ArrowRight/></button>
-    <div className="row"><button className="button ghost" onClick={()=>go("learn")}>{t("All units","Semua unit")}</button><button className="button ghost" onClick={()=>go("hanzi")}>{t("Writing studio","Latihan menulis")}</button></div>
-    <p className="subtitle">{t("Original curriculum draft · human review pending · local practice points","Draf kurikulum asli · menunggu tinjauan ahli · poin latihan lokal")}</p>
-  </>;
-}
-function Roadmap({ compact=false,id }: { compact?: boolean;id?:string }) {
-  const {content,state,b,t,go}=useApp();
-  const list=id?content.units.filter(u=>u.id===id):compact?content.units.slice(0,3):content.units;
-  const firstOpen=content.lessons.find(l=>!state.progress.some(p=>p.lesson_id===l.id&&p.completed_at))?.id;
-  return <div className="playful-roadmap">{list.map(u=><article key={u.id} className="path-unit">
-    <div className="path-unit-header"><div><small>{t("BEGINNER","PEMULA")} · UNIT {u.order}</small><h2><button className="text-link" onClick={()=>go("learn/"+u.id)}>{b(u.title)}</button></h2><p>{b(u.description)}</p></div><button className="unit-notes" aria-label={t("Open grammar","Buka tata bahasa")} onClick={()=>go("grammar")}><BookOpen size={28}/></button></div>
-    <div className="path-field"><div className="path-pinyin"><Mascot/><span>{t("One step at a time!","Satu langkah dulu!")}</span></div>
-      {content.lessons.filter(l=>l.unitId===u.id).map((l,i)=>{const p=state.progress.find(p=>p.lesson_id===l.id),completed=Boolean(p?.completed_at),active=l.id===firstOpen||Boolean(p&&!completed);return <div key={l.id} className={`path-step step-${i} ${active?"current":""}`}>
-        {active&&<span className="path-start">{t(p?"RESUME":"START",p?"LANJUT":"MULAI")}</span>}
-        <button className={`path-node ${completed?"complete":active?"current":"available"}`} aria-label={b(l.title)+(completed?t(" · completed"," · selesai"):"")} onClick={()=>go("lesson/"+l.id)}>{completed?<Check size={32}/>:i===1?<span className="node-hanzi">{content.words.find(w=>w.id===l.vocabulary[0])?.hanzi.slice(0,1)}</span>:<Star size={32} fill="currentColor"/>}</button>
-        <strong>{b(l.title)}</strong><small>{l.estimatedMinutes} {t("min","menit")}{completed?" · "+p?.accuracy+"%":""}</small>
-      </div>;})}
-      <div className="path-finish"><Trophy size={25}/><span>{state.progress.filter(p=>p.completed_at&&content.lessons.find(l=>l.id===p.lesson_id)?.unitId===u.id).length}/3 {t("completed","selesai")}</span></div>
-    </div>
-  </article>)}</div>;
-}
-function Learn({ id }: { id?: string }) {
-  const { t, go } = useApp();
-  return (
-    <>
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">ORIGINAL BEGINNER V0.1</span>
-          <h1>{t("Your Mandarin path", "Jalur Mandarinmu")}</h1>
-          <p>
-            {t(
-              "10 units. 30 playable lessons. Start anywhere.",
-              "10 unit. 30 pelajaran. Mulai di mana saja.",
-            )}
-          </p>
-        </div>
-      </div>
-      {id && (
-        <button className="text-link" onClick={() => go("learn")}>
-          ← {t("All units", "Semua unit")}
-        </button>
-      )}
-      <Roadmap id={id} />
-    </>
   );
 }
 function Lesson({ id }: { id: string }) {
@@ -647,6 +631,7 @@ function Lesson({ id }: { id: string }) {
   function move(n: number) {
     native("audioStop");
     setIndex(n);
+    window.scrollTo(0, 0);
     setAnswer("");
     setFeedback(null);
     setHint(false);
@@ -695,11 +680,18 @@ function Lesson({ id }: { id: string }) {
   if (result)
     return (
       <section className="completion">
-        <div className="celebration"><Mascot mood="celebrate" />{Array.from({length:12},(_,i)=><i key={i} style={{"--i":i} as React.CSSProperties}/>)}</div>
+        <div className="celebration">
+          <Mascot mood="celebrate" />
+          {Array.from({ length: 12 }, (_, i) => (
+            <i key={i} style={{ "--i": i } as React.CSSProperties} />
+          ))}
+        </div>
         <span className="completion-medal">
           <Trophy size={44} />
         </span>
-        <span className="eyebrow">ONE STEP FURTHER</span>
+        <span className="eyebrow">
+          {t("LESSON COMPLETE", "PELAJARAN SELESAI")}
+        </span>
         <h1>
           {t("You made room for progress.", "Kamu berhasil melangkah maju.")}
         </h1>
@@ -707,7 +699,7 @@ function Lesson({ id }: { id: string }) {
         <div className="completion-stats">
           <div>
             <strong>{result.accuracy}%</strong>
-            <small>{t("First-try accuracy", "Akurasi pertama")}</small>
+            <small>{t("First-try vocabulary", "Akurasi awal kosakata")}</small>
           </div>
           <div>
             <strong>{result.points}</strong>
@@ -730,14 +722,11 @@ function Lesson({ id }: { id: string }) {
               : "Jawaban dan progres tersimpan di perangkat ini.",
           )}
         </p>
-        <div className="notice">
-          {t(
-            "Device-only result. Not server-verified XP.",
-            "Hasil pada perangkat. Bukan XP terverifikasi server.",
-          )}
-        </div>
+        <div className="notice">{b(lesson.objective)}</div>
         <div className="row">
-          <button className="button ghost" onClick={()=>go("program/"+id)}>{t("Repeat as practice","Ulangi sebagai latihan")}</button>
+          <button className="button ghost" onClick={() => go("program/" + id)}>
+            {t("Repeat as practice", "Ulangi sebagai latihan")}
+          </button>
           <button className="button" onClick={() => go("dashboard")}>
             {t("Back to today", "Kembali ke hari ini")}
           </button>
@@ -747,12 +736,23 @@ function Lesson({ id }: { id: string }) {
         </div>
       </section>
     );
-  const options = e.options
-    .map((text, order) => ({ text, order }))
-    .sort(
-      (a, b) =>
-        ((a.order * 7 + index * 3) % 11) - ((b.order * 7 + index * 3) % 11),
-    );
+  // Keep the choice order stable while tapping or resuming, but vary it by lesson.
+  const options = e.options.map((text, order) => ({ text, order }));
+  let seed = Array.from(id).reduce(
+    (hash, ch) => Math.imul(31, hash) + ch.charCodeAt(0),
+    index + 1,
+  );
+  for (let i = options.length - 1; i > 0; --i) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const j = (seed >>> 8) % (i + 1);
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+  if (
+    e.type === "ordering" &&
+    options.length > 1 &&
+    options.every((o, i) => o.order === i)
+  )
+    options.reverse();
   return (
     <section className="lesson-page">
       <header className="lesson-header">
@@ -786,18 +786,30 @@ function Lesson({ id }: { id: string }) {
       </header>
       {!started ? (
         <div className="lesson-intro">
-          <div className="lesson-buddy"><Mascot/><div className="speech-bubble">{t("Ready? Let’s meet your words!","Siap? Yuk kenali kata baru!")}</div></div>
-          <span className="eyebrow">DEVICE LESSON</span>
+          <div className="lesson-buddy">
+            <Mascot />
+            <div className="speech-bubble">
+              {t(
+                "Ready? Let’s meet your words!",
+                "Siap? Yuk kenali kata baru!",
+              )}
+            </div>
+          </div>
+          <span className="eyebrow">{t("VOCABULARY", "KOSAKATA")}</span>
           <h1>{b(lesson.title)}</h1>
           <p>{b(lesson.objective)}</p>
           <h2>{t("Meet your words", "Kenali kata-katamu")}</h2>
           <div className="intro-words">
             {vocab.map((w) => (
               <article className="card intro-word" key={w.id}>
-                <span className="word-illustration" aria-hidden="true">{illustration(w.id)}</span>
+                <span className="word-illustration" aria-hidden="true">
+                  {illustration(w.id)}
+                </span>
                 <div className="section-heading">
                   <span className="hanzi medium">{w.hanzi}</span>
-                  <Audio text={w.hanzi} />
+                  <Audio
+                    text={w.topic.startsWith("bridge-") ? w.sample : w.hanzi}
+                  />
                 </div>
                 <p className="pinyin">{w.pinyin}</p>
                 <strong>{b(w.translation)}</strong>
@@ -832,13 +844,18 @@ function Lesson({ id }: { id: string }) {
       ) : (
         <div className={"exercise exercise-" + e.type} key={index}>
           <span className="eyebrow">
-            {e.type.toUpperCase()} · DEVICE PRACTICE
+            {t("VOCABULARY PRACTICE", "LATIHAN KOSAKATA")}
           </span>
           <h1>{b(e.prompt)}</h1>
           {e.hanzi && (
             <div className="exercise-hanzi">
               {e.type === "dialogue" && <Mascot className="prompt-pinyin" />}
-              <div className="prompt-bubble"><Audio text={e.type === "dialogue" ? vocab[1].sample : e.hanzi} /><span className="hanzi large">{e.hanzi}</span></div>
+              <div className="prompt-bubble">
+                <Audio
+                  text={e.type === "dialogue" ? vocab[1].sample : e.hanzi}
+                />
+                <span className="hanzi large">{e.hanzi}</span>
+              </div>
             </div>
           )}
           {state.profile.pinyin && e.pinyin && e.type !== "pinyin" && (
@@ -928,7 +945,14 @@ function Lesson({ id }: { id: string }) {
             </div>
           ) : (
             <div
-              className={"answer-options " + (e.type === "choice" ? "illustrated-options" : e.type === "dialogue" ? "response-options" : "")}
+              className={
+                "answer-options " +
+                (e.type === "choice"
+                  ? "illustrated-options"
+                  : e.type === "dialogue"
+                    ? "response-options"
+                    : "")
+              }
               role="radiogroup"
               aria-label="Answer options"
             >
@@ -943,7 +967,15 @@ function Lesson({ id }: { id: string }) {
                   key={o.text}
                   onClick={() => setAnswer(o.text)}
                 >
-                  {e.type === "choice" ? <span className="answer-illustration" aria-hidden="true">{illustration(o.text)}</span> : e.type === "dialogue" ? <span className="answer-dialogue-icon"><Mic size={21}/></span> : null}
+                  {e.type === "choice" ? (
+                    <span className="answer-illustration" aria-hidden="true">
+                      {illustration(o.text)}
+                    </span>
+                  ) : e.type === "dialogue" ? (
+                    <span className="answer-dialogue-icon">
+                      <Mic size={21} />
+                    </span>
+                  ) : null}
                   <span className="option-letter">
                     {String.fromCharCode(65 + i)}
                   </span>
@@ -961,11 +993,15 @@ function Lesson({ id }: { id: string }) {
           {feedback ? (
             <div
               className={
-                "feedback feedback-sheet " + (feedback.correct ? "correct" : "incorrect")
+                "feedback feedback-sheet " +
+                (feedback.correct ? "correct" : "incorrect")
               }
               role="status"
             >
-              <Mascot mood={feedback.correct ? "celebrate" : "encourage"} className="feedback-pinyin" />
+              <Mascot
+                mood={feedback.correct ? "celebrate" : "encourage"}
+                className="feedback-pinyin"
+              />
               <strong>
                 {feedback.correct
                   ? t("That’s right!", "Benar!")
@@ -1005,7 +1041,12 @@ function Lesson({ id }: { id: string }) {
           ) : (
             <button
               className="button full check-button"
-              disabled={!answer.length}
+              disabled={
+                !answer.length ||
+                (Array.isArray(answer) &&
+                  (answer.length !== e.options.length ||
+                    answer.some((v) => !v)))
+              }
               onClick={check}
             >
               {t("Check answer", "Periksa jawaban")}
@@ -1018,7 +1059,7 @@ function Lesson({ id }: { id: string }) {
   );
 }
 function Reviews() {
-  const { content, state, refresh, t, b, notice,go } = useApp();
+  const { content, state, refresh, t, b, notice, go } = useApp();
   const [revealed, setRevealed] = useState(false),
     [count, setCount] = useState(0);
   const card = state.reviews.find((r) => r.due <= state.now),
@@ -1040,9 +1081,12 @@ function Reviews() {
   }
   return (
     <>
-      <button className="button ghost" onClick={()=>go("mistakes")}>{t("Practice due mistakes","Latih kesalahan jatuh tempo")} ({state.program.mistakesDue})</button>
-      <span className="eyebrow">A FRESH LOOK AT FAMILIAR WORDS</span>
-      <h1>{t("Let your words take root", "Biarkan kata-katamu berakar")}</h1>
+      <button className="button ghost" onClick={() => go("mistakes")}>
+        {t("Review mistakes", "Ulangi soal yang salah")} (
+        {state.program.mistakesDue})
+      </button>
+
+      <h1>{t("Word review", "Ulas kosakata")}</h1>
       <p>
         {count} {t("reviewed", "direview")} ·{" "}
         {state.reviews.filter((r) => r.due <= state.now).length}{" "}
@@ -1054,7 +1098,17 @@ function Reviews() {
             {t("WHAT DOES THIS MEAN?", "APA ARTINYA?")}
           </span>
           <h2 className="hanzi large">{word.hanzi}</h2>
-          <Audio text={word.hanzi} />
+          {word.topic.startsWith("bridge-") && (
+            <p className="subtitle">
+              {t(
+                "Audio plays this entry in a sentence for context.",
+                "Audio memainkan entri ini dalam kalimat untuk konteks.",
+              )}
+            </p>
+          )}
+          <Audio
+            text={word.topic.startsWith("bridge-") ? word.sample : word.hanzi}
+          />
           {revealed ? (
             <>
               <p className="pinyin">{word.pinyin}</p>
@@ -1099,8 +1153,8 @@ function Reviews() {
       )}
       <p className="subtitle">
         {t(
-          "SM-2-inspired intervals are computed in Android and stored in SQLite. Device points remain separate from server XP.",
-          "Interval terinspirasi SM-2 dihitung di Android dan disimpan di SQLite. Poin perangkat terpisah dari XP server.",
+          "Difficult words return sooner. Mark a card easy to space out your practice.",
+          "Kata yang sulit muncul lebih cepat. Pilih Mudah untuk memperpanjang jeda latihan.",
         )}
       </p>
     </>
@@ -1109,13 +1163,17 @@ function Reviews() {
 function Vocabulary({ id }: { id?: string }) {
   const { state, content, t, b, go, refresh, notice } = useApp();
   const [query, setQuery] = useState(""),
-    [filter, setFilter] = useState("");
+    [filter, setFilter] = useState(id === "favorite" ? "favorite" : "");
+  const normalized = (value: string) =>
+    value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f\s]/g, "");
   const words = content.words.filter(
     (w) =>
-      [w.hanzi, w.pinyin, w.translation.en, w.translation.id]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase()) &&
+      [w.hanzi, w.pinyin, w.translation.en, w.translation.id].some((part) =>
+        normalized(part).includes(normalized(query)),
+      ) &&
       (!filter ||
         (filter === "favorite" && state.profile.favorites.includes(w.id)) ||
         (filter === "difficult" &&
@@ -1144,10 +1202,7 @@ function Vocabulary({ id }: { id?: string }) {
   }
   return (
     <>
-      <span className="eyebrow">WORDS THAT STAY WITH YOU</span>
-      <h1>
-        {word ? word.hanzi : t("Your vocabulary library", "Pustaka kosakatamu")}
-      </h1>
+      <h1>{word ? word.hanzi : t("Dictionary", "Kamus")}</h1>
       {word ? (
         <>
           <button className="text-link" onClick={() => go("vocabulary")}>
@@ -1156,6 +1211,14 @@ function Vocabulary({ id }: { id?: string }) {
           <article className="card word-detail">
             <div className="section-heading">
               <span className="hanzi large">{word.hanzi}</span>
+              {word.topic.startsWith("bridge-") && (
+                <p className="subtitle">
+                  {t(
+                    "Audio plays the example sentence.",
+                    "Audio memainkan kalimat contoh.",
+                  )}
+                </p>
+              )}
               <button
                 className="icon-button"
                 aria-label="Favorite word"
@@ -1173,8 +1236,17 @@ function Vocabulary({ id }: { id?: string }) {
             <p className="pinyin">{word.pinyin}</p>
             <h2>{b(word.translation)}</h2>
             <div className="row">
-              <Audio text={word.hanzi} />
-              <Audio text={word.hanzi} slow />
+              <Audio
+                text={
+                  word.topic.startsWith("bridge-") ? word.sample : word.hanzi
+                }
+              />
+              <Audio
+                text={
+                  word.topic.startsWith("bridge-") ? word.sample : word.hanzi
+                }
+                slow
+              />
             </div>
             <hr />
             <p className="hanzi medium">{word.sample}</p>
@@ -1203,7 +1275,9 @@ function Vocabulary({ id }: { id?: string }) {
               <option value="">{t("All words", "Semua kata")}</option>
               <option value="favorite">{t("Favorites", "Favorit")}</option>
               <option value="difficult">{t("Difficult", "Sulit")}</option>
-              <option value="mastered">{t("Reviewed repeatedly", "Sudah diulang berkali-kali")}</option>
+              <option value="mastered">
+                {t("Reviewed repeatedly", "Sudah diulang berkali-kali")}
+              </option>
             </select>
           </div>
           <div className="vocabulary-grid">
@@ -1234,8 +1308,16 @@ function Vocabulary({ id }: { id?: string }) {
                 {state.profile.pinyin && <p className="pinyin">{w.pinyin}</p>}
                 <strong>{b(w.translation)}</strong>
                 <div className="word-card-foot">
-                  <span>{w.topic}</span>
-                  <Audio text={w.hanzi} />
+                  <span>
+                    {b(
+                      [...content.units, ...bridgeProgram.units].find(
+                        (u) => u.id === w.topic,
+                      )?.title ?? { en: "Basics", id: "Dasar" },
+                    )}
+                  </span>
+                  <Audio
+                    text={w.topic.startsWith("bridge-") ? w.sample : w.hanzi}
+                  />
                 </div>
               </article>
             ))}
@@ -1250,14 +1332,27 @@ function Vocabulary({ id }: { id?: string }) {
 }
 function Grammar() {
   const { content, state, t, b } = useApp();
+  const pattern = (value: string) =>
+    t(
+      value,
+      value
+        .replace("Question with", "Pertanyaan dengan")
+        .replace("Subject", "Subjek")
+        .replace("Number", "Angka")
+        .replace("noun", "kata benda")
+        .replace("verb", "kata kerja")
+        .replace("time", "waktu")
+        .replace("Place", "Tempat")
+        .replace("location", "lokasi")
+        .replace("activity", "kegiatan"),
+    );
   return (
     <>
-      <span className="eyebrow">MAKE SENTENCES MAKE SENSE</span>
       <h1>{t("Grammar, made practical", "Tata bahasa yang praktis")}</h1>
       {content.grammar.map((g) => (
         <article className="card grammar-card" key={g.id}>
           <span className="tag">{b(g.title)}</span>
-          <h2 className="hanzi">{g.pattern}</h2>
+          <h2 className="hanzi">{pattern(g.pattern)}</h2>
           <p>{b(g.explanation)}</p>
           {g.examples.map((e, i) => (
             <div className="grammar-example" key={i}>
@@ -1285,7 +1380,10 @@ function Speaking() {
       if (event.type === "capabilities") setCap(event.data);
     };
     window.addEventListener("hanyu-native", listener);
-    return () => window.removeEventListener("hanyu-native", listener);
+    return () => {
+      window.removeEventListener("hanyu-native", listener);
+      native("recordStop");
+    };
   }, []);
   useEffect(() => {
     if (status !== "recording") return;
@@ -1302,26 +1400,20 @@ function Speaking() {
   };
   return (
     <>
-      <span className="eyebrow">FIND YOUR VOICE</span>
-      <h1>{t("Make Mandarin your own", "Buat Mandarin jadi milikmu")}</h1>
-      <div className="notice">
-        <div>
-          <strong>
-            {t(
-              "AI & transcription: unconfigured in device mode",
-              "AI dan transkripsi: belum dikonfigurasi di mode perangkat",
-            )}
-          </strong>
-          <p>
-            {t(
-              "Use a reachable configured backend for server AI. No pronunciation score is invented.",
-              "Gunakan backend yang dikonfigurasi untuk AI server. Tidak ada skor pelafalan buatan.",
-            )}
-          </p>
-        </div>
-      </div>
+      <h1>{t("Practice speaking", "Latihan bicara")}</h1>
+      <p>
+        {t(
+          "Record and compare with the sample. Only you can hear your recording. There is no automatic score.",
+          "Rekam dan bandingkan suaramu dengan contoh. Rekamanmu tetap di HP ini. Pelafalan belum dinilai otomatis.",
+        )}
+      </p>
       <section className="card speaking-card">
-        <div className="speaking-buddy"><Mascot/><div className="speech-bubble">{t("Listen, then try it yourself!","Dengar, lalu coba sendiri!")}</div></div>
+        <div className="speaking-buddy">
+          <Mascot />
+          <div className="speech-bubble">
+            {t("Listen, then try it yourself!", "Dengar, lalu coba sendiri!")}
+          </div>
+        </div>
         <h2>{t("Say a little hello", "Latih sapaan singkat")}</h2>
         <p className="hanzi medium speech-bubble">你好！我叫安娜。</p>
         <p className="pinyin">nǐ hǎo! wǒ jiào Ānnà.</p>
@@ -1332,9 +1424,14 @@ function Speaking() {
         </div>
         <p className="subtitle" style={{ marginTop: 16 }}>
           {cap.bundledAudio
-            ? t(`${cap.audioClips} AI-generated Mandarin clips are bundled and work offline.`, `${cap.audioClips} audio Mandarin buatan AI tersimpan dan bekerja offline.`)
-            : t("Bundled audio unavailable. Reinstall the updated APK.", "Audio bawaan tidak tersedia. Instal ulang APK terbaru.")}
-
+            ? t(
+                `${cap.audioClips} AI-generated Mandarin clips are bundled and work offline.`,
+                `${cap.audioClips} audio Mandarin buatan AI tersimpan dan bekerja offline.`,
+              )
+            : t(
+                "Bundled audio unavailable. Reinstall the updated APK.",
+                "Audio bawaan tidak tersedia. Instal ulang APK terbaru.",
+              )}
         </p>
       </section>
       <section className="recorder">
@@ -1501,7 +1598,7 @@ function Writing() {
   }
   return (
     <>
-      <span className="eyebrow">SLOW DOWN. MAKE YOUR MARK.</span>
+      <span className="eyebrow">{t("NUMBER PRACTICE", "LATIHAN ANGKA")}</span>
       <h1>{t("Your writing studio", "Ruang latihan menulismu")}</h1>
       <div className="writing-select">
         {Object.keys(strokeGuides).map((c) => (
@@ -1610,61 +1707,6 @@ function Writing() {
     </>
   );
 }
-function ProfilePage() {
-  const { state, t, go } = useApp();
-  return (
-    <>
-      <span className="eyebrow">YOUR DEVICE JOURNEY</span>
-      <h1>{state.profile.name}</h1>
-      <div className="notice">
-        <div>
-          <strong>
-            {t(
-              "Device profile · no server account",
-              "Profil perangkat · tanpa akun server",
-            )}
-          </strong>
-          <p>
-            {t(
-              "Your SQLite progress works offline and is private to this installation. Login, cloud XP and CMS are available only through a configured reachable backend.",
-              "Progres SQLite bekerja offline dan bersifat pribadi untuk instalasi ini. Login, XP cloud, dan CMS hanya tersedia melalui backend yang dapat dijangkau.",
-            )}
-          </p>
-        </div>
-      </div>
-      <section className="card">
-        <p>
-          {state.profile.dailyMinutes} {t("minutes per day", "menit per hari")}{" "}
-          · {state.profile.goal}
-        </p>
-        <p>{state.profile.timezone}</p>
-        <p>
-          {t("Placement baseline", "Tes awal")}:{" "}
-          {state.profile.placementScore === undefined
-            ? "—"
-            : state.profile.placementScore + "/3"}
-        </p>
-        <div className="row">
-          <button className="button" onClick={() => go("progress")}>
-            {t("My progress", "Progres saya")}
-          </button>
-          <button className="button ghost" onClick={() => go("settings")}>
-            <Settings size={17} />
-            {t("Settings", "Pengaturan")}
-          </button>
-        </div>
-      </section>
-      <div className="row">
-        <button className="button ghost" onClick={() => go("grammar")}>
-          {t("Grammar", "Tata bahasa")}
-        </button>
-        <button className="button ghost" onClick={() => go("hanzi")}>
-          {t("Writing studio", "Latihan menulis")}
-        </button>
-      </div>
-    </>
-  );
-}
 function ProgressPage() {
   const { state, t } = useApp();
   const completed = state.progress.filter((p) => p.completed_at);
@@ -1676,25 +1718,37 @@ function ProgressPage() {
     : null;
   return (
     <>
-      <span className="eyebrow">YOUR OWN PACE</span>
-      <h1>
-        {t("Look how far you’ve come", "Lihat sejauh mana kamu melangkah")}
-      </h1>
+      <h1>{t("My progress", "Progres saya")}</h1>
       <div className="stats-grid">
         {[
           [t("Practice points", "Poin latihan"), state.points],
           [
-            t("First-try accuracy", "Akurasi pertama"),
+            t("First-try vocabulary", "Akurasi awal kosakata"),
             accuracy === null ? "—" : accuracy + "%",
           ],
-          [t("Completed lessons", "Pelajaran selesai"), completed.length],
-          [t("Writing sessions", "Sesi menulis"), state.writing.length],
           [
-            t("Elapsed lesson minutes", "Menit pelajaran"),
+            t("Vocabulary lessons", "Pelajaran kosakata"),
+            completed.length + "/30",
+          ],
+          [
+            t("Dialogues", "Dialog"),
+            Object.values(state.stories).filter((x) => x === 5).length + "/24",
+          ],
+          [
+            t("Daily life", "Sehari-hari"),
+            state.bridge.completedLessons + "/18",
+          ],
+          [t("Basics", "Dasar"), state.program.completedCourses + "/10"],
+          [
+            t("Writing attempts", "Latihan menulis"),
+            state.writing.length + state.ink.attempts.length,
+          ],
+          [
+            t("Vocabulary minutes", "Menit kosakata"),
             Math.floor(state.sessions.reduce((s, v) => s + v.seconds, 0) / 60),
           ],
           [
-            t("Repeated review words", "Kata diulang berkali-kali"),
+            t("Familiar words", "Kata yang dikuasai"),
             state.reviews.filter(
               (r) => r.repetitions >= 5 && r.interval_days >= 21,
             ).length,
@@ -1743,8 +1797,7 @@ function SettingsPage() {
   }
   return (
     <>
-      <span className="eyebrow">MAKE IT YOURS</span>
-      <h1>{t("Your preferences", "Preferensi kamu")}</h1>
+      <h1>{t("Settings", "Pengaturan")}</h1>
       <section className="card">
         <label>
           {t("Name", "Nama")}
@@ -1813,8 +1866,8 @@ function SettingsPage() {
           {t("Save preferences", "Simpan preferensi")}
         </button>
       </section>
-      <section className="card">
-        <h2>{t("Optional online backend", "Backend online opsional")}</h2>
+      <details className="card">
+        <summary>{t("Online account", "Akun online")}</summary>
         <p>
           {t(
             "For server login, verified XP, AI and CMS, use a reachable HTTPS HanyuFlow server. This APK does not host or expose your laptop. 127.0.0.1 and localhost refer to this phone and are rejected.",
@@ -1845,9 +1898,9 @@ function SettingsPage() {
             "Pemeriksaan kemampuan harus berhasil sebelum membuka mode online. Poin perangkat tidak diunggah sebagai XP server. Backend tidak dikonfigurasi secara bawaan.",
           )}
         </p>
-      </section>
+      </details>
       <section className="card">
-        <h2>{t("Your device data", "Data perangkatmu")}</h2>
+        <h2>{t("My data", "Data saya")}</h2>
         <button
           className="button ghost"
           onClick={() => {

@@ -6,10 +6,12 @@ android {
     compileSdk 36
     defaultConfig {
         applicationId 'com.hanyuflow.android'
+        if (project.hasProperty('studioPreview')) applicationIdSuffix '.preview'
+        manifestPlaceholders = [appTitle: project.hasProperty('studioPreview') ? 'HanyuFlow Preview' : 'HanyuFlow']
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName '0.4.1-android'
+        versionCode 7
+        versionName '0.6.0-android'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs { existingDebug { storeFile file(existingDebugKey); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
@@ -30,3 +32,14 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
+
+// Keep the content pack out of the APK itself. MediaPlayer opens each
+// extracted, uncompressed AAC asset by name through AssetFileDescriptor.
+def dialogueAssets = layout.buildDirectory.dir("generated/dialogue-assets")
+def expandDialogues = tasks.register("expandDialogues", Sync) {
+    from zipTree(rootProject.file("audio/dialogues.zip"))
+    into dialogueAssets
+    include "audio/*.m4a"
+}
+android.sourceSets.main.assets.srcDir(dialogueAssets.get().asFile)
+tasks.named("preBuild").configure { dependsOn(expandDialogues) }

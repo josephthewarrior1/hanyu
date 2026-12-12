@@ -1,5 +1,8 @@
+import {stories} from '../web/stories';
 import {words,grammar,lessonDrafts} from '../../src/lib/content';
 import {program,extraWords,guidedTexts} from '../web/program';
+import {bridgeAudioTexts} from '../web/bridge-program';
+import {buildInkData} from '../web/ink-build';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 export const canonical=(s:string)=>s.normalize('NFKC').replace(/[\s。，！？,.!?、]/g,'');
@@ -12,7 +15,14 @@ for(const lesson of lessonDrafts)for(const exercise of lesson.exercises){if(exer
 for(const w of extraWords){add(w.hanzi,'v3-word:'+w.id);add(w.sample,'v3-sample:'+w.id);}
 for(const c of [...program.courses,...program.checkForms]){for(const n of c.notes)for(const e of n.examples)add(e.text,'v3-note:'+c.id);for(const e of c.exercises)if(e.audioText)add(e.audioText,'v3-task:'+e.id);}
 for(const text of guidedTexts)add(text,'v3-guided-recording');
+for(const text of bridgeAudioTexts)add(text,'everyday-context');
+for(const target of buildInkData().targets)if('audioText' in target)add(target.audioText,'writing-context:'+target.id);
+for(const story of stories){
+  for(const [i,line] of story.turns.entries())add(line.text,`story:${story.id}:turn-${i}`);
+  add(story.focus.text,`story:${story.id}:focus`);
+  add(story.example.text,`story:${story.id}:example`);
+}
 mkdirSync('android/audio',{recursive:true});
 const result={version:1,language:'zh-CN',format:'Mandarin Hanzi only',canonicalization:'NFKC, remove whitespace and basic Chinese/Latin punctuation',utterances:[...utterances.values()]};
 writeFileSync('android/audio/utterances.json',JSON.stringify(result,null,2));
-console.log(`Prepared ${utterances.size} unique Mandarin audio clips covering words, examples, grammar, exercises and speaking prompt. Dialogue audio uses the complete sentence, not underscores.`);
+console.log(`Prepared ${utterances.size} unique Mandarin audio clips covering words, examples, grammar, exercises and speaking prompts and guided conversations.`);

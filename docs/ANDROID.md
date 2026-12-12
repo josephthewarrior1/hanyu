@@ -1,16 +1,14 @@
-# HanyuFlow Android — offline first
+# HanyuFlow Android 0.6.0 preview
 
-The user's latest delivery target is an installable Android APK. Accounts and AI conversation are deferred. Pre-generated neural Mandarin audio is included offline. The Android app opens in device mode and offers **Mulai langsung / Start now**; personalization is optional. No laptop URL, login, API key, hosted backend or subscription is required to learn.
+Android 8.0 or later (API 26, target 36), version code 7. Use a current Android System WebView.
 
-## Install and use
+## Install and try it
 
-Download `HanyuFlow-Android-debug.apk` to your Android phone, open it, and allow installation from the downloading app when Android asks. The APK declares Android 8.0/API 26 minimum and targets API 36. Use an updated Android System WebView. Compatibility has been checked by native API lint and APK metadata; the tested emulator version and physical-device limits are recorded in ANDROID_VERIFICATION.md.
+Open `HanyuFlow-0.6.0-Preview.apk` on the phone. The app appears as **HanyuFlow Preview**. This debug build uses the separate ID `com.hanyuflow.android.preview` with a temporary signing certificate. Your older installation can stay in place. Each app has a private database. Export any progress you want to keep before removing a preview. This is a local trial build.
 
-This is a development/debug-signed APK for local use, not a Google Play release. It uses the laptop's existing Android debug keystore. No new signing key was created and no private key is packaged or uploaded. This update increments the version to 0.4.1-android / code 4, retaining SQLite schema 2 (v3 originally migrated 1 to 2). Install it over v1, v2 or v3 with the same signer; do not uninstall or clear data. Future updates must use the same signing certificate to retain app-private data. A production release key requires explicit approval and a separate release process.
+Choose **Mulai langsung → Dialog → Hari pertama di kelas**. Listen to the speakers, toggle pinyin or the meaning, then complete the pattern, comprehension, sentence-order and speaking steps. Android saves the current step and awards ten local practice points once per completed dialogue. The microphone is optional. The script can also be practiced silently.
 
-Tap **Mulai langsung**, then **Lanjut belajar**. The main path now contains four sound-foundation modules and six practical goals, with 60 varied tasks, 12 two-turn exchanges and three mixed forms of 10 items. The 30 v2 lessons (210 template exercises) remain under **Latihan tambahan asli v2 / Additional original v2 practice**. There are 82 vocabulary entries and ten legacy grammar patterns. Lesson answers are graded by Android Java code from the bundled curriculum, and attempts/progress/review schedules are stored in app-private SQLite. A wrong answer remains in first-try accuracy even after a successful retry. Duplicate completion does not award points twice.
-
-The points are explicitly labeled **device practice points**, not server-verified XP. They are not uploaded or promoted to server XP. The APK is a usable offline learning client, not a wrapper dependent on laptop `127.0.0.1`.
+**Belajar** has 10 guided modules, 18 everyday lessons and 30 vocabulary lessons. **Latihan** includes quick listening, spoken practice, writing and review. **Kamus** searches 185 entries by characters, pinyin or translation. **Profil** shows local progress, preferences and export controls. The app opens offline and has no required account.
 
 ## Features available without an account
 
@@ -24,9 +22,9 @@ The points are explicitly labeled **device practice points**, not server-verifie
 - Existing ten units and 30 template lessons remain playable with their old progress and new repeat access.
 - Hints, explanations, retries, actual first-try accuracy, process-restart resume and idempotent local points.
 - SQLite vocabulary reviews with Again/Hard/Good/Easy and the documented SM-2-inspired intervals.
-- Local dashboard, progress, streak, vocabulary search/favorites, grammar and four original Hanzi stroke guides.
-- 200 bundled neural AI-generated Mandarin clips, native normal/0.65x playback, no Android voice pack needed. See OFFLINE_AUDIO.md for model/voice provenance and regeneration.
-- Original blue Pinyin raster mascot, airy zigzag lesson path, raised controls, illustrated answer cards, success/retry sheets and reduced-motion support.
+- Local dashboard, progress, streak, vocabulary search/favorites, grammar and finger/mouse Hanzi/pinyin writing with separate guided/recall attempts; old numeric guides remain accessible.
+- 538 bundled neural AI-generated Mandarin clips, native normal/0.65x playback, no Android voice pack needed. See OFFLINE_AUDIO.md for model/voice provenance and regeneration.
+- An illustrated learning path with the blue Pinyin mascot, practice shortcuts, interactive conversations and reduced-motion support.
 - Opt-in Android microphone recording, local replay/slow replay/deletion, maximum 60 seconds. No audio is uploaded in device mode.
 - Device-data export using Android's file picker and confirmed deletion of local learning data.
 
@@ -54,14 +52,20 @@ Requires Node/npm, JDK 17+ (tested with Android Studio JBR 21), Android SDK/plat
 npm ci
 npm run android:assets
 # Windows:
-android\gradlew.bat -p android assembleDebug testDebugUnitTest lintDebug
+android\gradlew.bat -p android -PstudioPreview assembleDebug testDebugUnitTest lintDebug
 # macOS/Linux:
-./android/gradlew -p android assembleDebug testDebugUnitTest lintDebug
+./android/gradlew -p android -PstudioPreview assembleDebug testDebugUnitTest lintDebug
 ```
 
 Set `ANDROID_HOME` or an untracked `android/local.properties` SDK path. On Windows, escape the drive colon in the property, for example `sdk.dir=C\:/Users/NAME/AppData/Local/Android/Sdk`. The Gradle build uses `HANYUFLOW_DEBUG_KEYSTORE` when supplied, otherwise the existing `~/.android/debug.keystore`. It fails if that key does not exist instead of creating a persistent signing credential without approval.
 
+The preview flag sets the separate app ID. Omit it only when building for the original package with its own signer.
+
 APK output: `android/app/build/outputs/apk/debug/app-debug.apk`. Java source is in `android/app/src/main/java`; UI source in `android/web`; shared original curriculum in `src/lib/content.ts`. Run the asset build after changing UI/content. Generated bundles contain curriculum, the original Pinyin image and pre-generated audio, never `.env`, neural model files or server credentials.
+
+## Historical device tests
+
+Earlier device scripts use the original package name and earlier UI selectors. They are retained for reference and should never be run against a personal install.
 
 Native instrumentation tests require a disposable emulator: `android/gradlew -p android connectedDebugAndroidTest`. The device UI script `node android/tests/device-flow.mjs` selects `emulator-5556` by default, clears only this app's data and toggles that emulator's network for the offline test. It never silently selects a physical phone. Set `HANYUFLOW_ANDROID_SERIAL` deliberately when using a different disposable emulator.
 
@@ -73,6 +77,4 @@ The final v2 screenshots in `screenshots/android-v2/` are native Android framebu
 
 See [v3 verification](ANDROID_VERIFICATION.md) and [scope audit](V3_SCOPE.md). The new UI/native harness is `node android/tests/v3-device.mjs baseline`, then install v3 over a populated v2 APK with `adb install -r`, then run `node android/tests/v3-device.mjs flow` and `node android/tests/v3-device.mjs audio`. The baseline mode saves exact v2 state; the flow does not clear it. Test fixtures answer through native grading and are explicitly separated from the UI-covered tasks. Native instrumentation tests an injected clock for the positive next-day retention case; the production bridge has no clock override.
 
-Current source includes the retained web backend; this release changes Android only. v1/v2 scripts and reports are historical evidence, not commands for the new Academy UI. Later levels, wider/longer dialogue and reading/writing, qualified linguistic/acoustic review, extra fresh forms, physical-device testing, live AI and assessed pronunciation remain unfinished. No claim of learning all Mandarin or completing HSK1-6 is made.
-
-Latest correction: [0.4.1 patch evidence](CORRECTIVE_PATCH.md). Follow-up forms must be opened after the delay; postponing Finish on an early-exposed form cannot confirm retention. Existing data are retained, and invalid old badges are recalculated from their original timestamps.
+The [0.4.1 correction](CORRECTIVE_PATCH.md), [0.5.0 verification](ANDROID_VERIFICATION_V5.md) and [0.5.1 tone update](TONE_CORRECTION_0.5.1.md) describe earlier releases. See the [0.6.0 audit](REDESIGN.md) for the current checks and remaining work.

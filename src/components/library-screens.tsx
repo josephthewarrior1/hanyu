@@ -19,6 +19,7 @@ import type {
   Dashboard,
   Achievement,
 } from "@/lib/types";
+import { schedule, type Rating } from "@/lib/engine";
 import { units } from "@/lib/content";
 export function Vocabulary({ id }: { id?: string }) {
   const { t, b, user, refresh } = useApp();
@@ -71,7 +72,7 @@ export function Vocabulary({ id }: { id?: string }) {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">WORDS THAT STAY WITH YOU</span>
+          <span className="eyebrow">{t("Vocabulary", "Kosakata")}</span>
           <h1>
             {word
               ? word.hanzi
@@ -86,13 +87,18 @@ export function Vocabulary({ id }: { id?: string }) {
         </div>
         <Link className="button ghost" href="/review">
           <Layers size={18} />
-          {t("Review words", "Review kata")}
+          {t("Review words", "Ulangi kata")}
         </Link>
       </div>
       <ErrorBox message={actionError} />
       {message && (
         <div className="notice" role="status">
-          {message}
+          <div>
+            {message}{" "}
+            <Link className="text-link" href="/offline">
+              {t("Open offline library", "Buka pustaka offline")} →
+            </Link>
+          </div>
         </div>
       )}
       {word ? (
@@ -225,7 +231,10 @@ export function Vocabulary({ id }: { id?: string }) {
                   {user!.profile.pinyin && <p className="pinyin">{w.pinyin}</p>}
                   <strong>{translation(w)}</strong>
                   <div className="word-card-foot">
-                    <span>{w.tags[0]}</span>
+                    <span>
+                      {b(units.find((unit) => unit.id === w.tags[0])?.title) ||
+                        w.tags[0]}
+                    </span>
                     <AudioButton text={w.hanzi} />
                   </div>
                 </article>
@@ -279,8 +288,8 @@ export function Vocabulary({ id }: { id?: string }) {
               );
               setMessage(
                 t(
-                  "This page is saved for offline reading. Open /offline to use it.",
-                  "Halaman ini disimpan untuk dibaca offline. Buka /offline untuk menggunakannya.",
+                  "Saved for offline reading.",
+                  "Halaman ini tersimpan untuk dibaca offline.",
                 ),
               );
             }}
@@ -312,7 +321,7 @@ export function GrammarLibrary({ id }: { id?: string }) {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">MAKE SENTENCES MAKE SENSE</span>
+          <span className="eyebrow">{t("Grammar", "Tata bahasa")}</span>
           <h1>{t("Grammar, made practical", "Tata bahasa yang praktis")}</h1>
           <p>
             {t(
@@ -372,6 +381,13 @@ export function Reviews() {
     eventId: string;
   } | null>(null);
   const card = data?.find((c) => !done.has(c.id));
+  function interval(rating: Rating) {
+    if (!card) return "";
+    const days = schedule(card, rating).intervalDays;
+    if (days < 1) return t("10 min", "10 menit");
+    const amount = Number(days.toFixed(1)).toLocaleString(user?.profile.locale);
+    return t(`${amount} ${amount === "1" ? "day" : "days"}`, `${amount} hari`);
+  }
   async function rate(rating: string) {
     if (!card) return;
     setBusy(true);
@@ -410,10 +426,10 @@ export function Reviews() {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">A FRESH LOOK AT FAMILIAR WORDS</span>
-          <h1>
-            {t("Let your words take root", "Biarkan kata-katamu berakar")}
-          </h1>
+          <span className="eyebrow">
+            {t("Spaced repetition", "Pengulangan berkala")}
+          </span>
+          <h1>{t("Review your words", "Ulangi kosakata")}</h1>
           <p>
             {t(
               "Recall first. Reveal second. Choose an honest rating.",
@@ -436,7 +452,9 @@ export function Reviews() {
           <AudioButton text={card.vocabulary.hanzi} />
           {revealed ? (
             <>
-              <p className="pinyin">{card.vocabulary.pinyin}</p>
+              {user?.profile.pinyin && (
+                <p className="pinyin">{card.vocabulary.pinyin}</p>
+              )}
               <h3>
                 {
                   card.vocabulary.translations.find(
@@ -445,14 +463,15 @@ export function Reviews() {
                 }
               </h3>
               <p className="hanzi">{card.vocabulary.sample}</p>
-              <p>{card.vocabulary.samplePinyin}</p>
+              {user?.profile.pinyin && <p>{card.vocabulary.samplePinyin}</p>}
+              <AudioButton text={card.vocabulary.sample} />
               <p>{b(card.vocabulary.sampleTranslation)}</p>
               <div className="review-ratings">
                 {[
-                  ["AGAIN", t("Again", "Ulangi"), "10 min"],
-                  ["HARD", t("Hard", "Sulit"), "≥ 1 day"],
-                  ["GOOD", t("Good", "Baik"), "1+ day"],
-                  ["EASY", t("Easy", "Mudah"), "≥ 4 days"],
+                  ["AGAIN", t("Again", "Ulangi"), interval("AGAIN")],
+                  ["HARD", t("Hard", "Sulit"), interval("HARD")],
+                  ["GOOD", t("Good", "Baik"), interval("GOOD")],
+                  ["EASY", t("Easy", "Mudah"), interval("EASY")],
                 ].map(([rating, label, hint]) => (
                   <button
                     key={rating}
@@ -477,7 +496,10 @@ export function Reviews() {
           title={
             count
               ? t("A little stronger today", "Lebih kuat hari ini")
-              : t("Your review queue is clear", "Antrean review kosong")
+              : t(
+                  "Your review queue is clear",
+                  "Belum ada kartu yang perlu diulang",
+                )
           }
           text={t(
             "Complete a lesson to add words, or return when your next cards are due.",
@@ -498,6 +520,7 @@ export function Reviews() {
           className="text-link"
           onClick={() => {
             setDone(new Set());
+            setCount(0);
             void reload();
           }}
         >
@@ -543,7 +566,7 @@ export function Progress() {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">YOUR OWN PACE</span>
+          <span className="eyebrow">{t("Progress", "Progres saya")}</span>
           <h1>
             {t("Look how far you’ve come", "Lihat sejauh mana kamu melangkah")}
           </h1>

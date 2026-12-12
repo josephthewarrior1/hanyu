@@ -20,8 +20,8 @@ export function ProfilePage() {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">YOUR MANDARIN JOURNEY</span>
-          <h1>{t("A little more you", "Tentang perjalananmu")}</h1>
+          <span className="eyebrow">{t("Account", "Akun")}</span>
+          <h1>{t("Your profile", "Profil saya")}</h1>
         </div>
         <Link href="/settings" className="button ghost">
           <SettingsIcon size={18} />
@@ -62,6 +62,11 @@ export function ProfilePage() {
           </Link>
         </div>
       </section>
+      {user.role !== "STUDENT" && (
+        <Link href="/admin" className="button ghost">
+          {t("Content studio", "Studio konten")}
+        </Link>
+      )}
       <section className="card">
         <h2>{t("Your account", "Akun kamu")}</h2>
         <p>
@@ -210,12 +215,12 @@ export function Settings() {
     <div id="main">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">MAKE IT YOURS</span>
+          <span className="eyebrow">{t("Settings", "Pengaturan")}</span>
           <h1>{t("Your preferences", "Preferensi kamu")}</h1>
           <p>
             {t(
-              "A rhythm that fits your life.",
-              "Ritme yang sesuai dengan hidupmu.",
+              "Choose the interface, learning aids and study schedule.",
+              "Atur tampilan, bantuan belajar, dan jadwal latihan.",
             )}
           </p>
         </div>
@@ -269,7 +274,21 @@ export function Settings() {
             >
               {["travel", "work", "school", "hsk", "friends", "curiosity"].map(
                 (v) => (
-                  <option key={v}>{v}</option>
+                  <option key={v} value={v}>
+                    {t(
+                      v === "hsk" ? "HSK" : v[0].toUpperCase() + v.slice(1),
+                      (
+                        {
+                          travel: "Wisata",
+                          work: "Kerja",
+                          school: "Sekolah",
+                          hsk: "HSK",
+                          friends: "Teman",
+                          curiosity: "Rasa ingin tahu",
+                        } as Record<string, string>
+                      )[v],
+                    )}
+                  </option>
                 ),
               )}
             </select>

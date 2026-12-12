@@ -7,6 +7,7 @@ import {
   Mic,
   Library,
   UserRound,
+  House,
   ChartNoAxesColumn,
   Settings,
   Shield,
@@ -33,6 +34,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("offline", update);
     };
   }, []);
+  const home = {
+    href: "/dashboard",
+    icon: House,
+    label: t("Today", "Hari ini"),
+  };
   const nav = [
     { href: "/learn", icon: BookOpen, label: t("Learn", "Belajar") },
     { href: "/review", icon: Layers, label: t("Review", "Review") },
@@ -61,19 +67,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/dashboard">
           <Brand />
         </Link>
-        <p className="sidebar-caption">SPEAK. LEARN. GROW.</p>
         <nav aria-label="Main navigation">
           <Link
             href="/dashboard"
             className={path === "/dashboard" ? "active" : ""}
           >
-            <ChartNoAxesColumn size={20} />
+            <House size={20} />
             {t("Today", "Hari ini")}
           </Link>
           {nav.map((n) => (
             <Link
               key={n.href}
               href={n.href}
+              aria-current={path.startsWith(n.href) ? "page" : undefined}
               className={path.startsWith(n.href) ? "active" : ""}
             >
               <n.icon size={20} />
@@ -82,24 +88,39 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="nav-secondary">
-          <Link href="/grammar">
+          <Link
+            href="/grammar"
+            className={path.startsWith("/grammar") ? "active" : ""}
+          >
             <GraduationCap size={18} />
             {t("Grammar", "Tata bahasa")}
           </Link>
-          <Link href="/hanzi">
+          <Link
+            href="/hanzi"
+            className={path.startsWith("/hanzi") ? "active" : ""}
+          >
             <PenLine size={18} />
             {t("Writing studio", "Latihan menulis")}
           </Link>
-          <Link href="/progress">
+          <Link
+            href="/progress"
+            className={path.startsWith("/progress") ? "active" : ""}
+          >
             <ChartNoAxesColumn size={18} />
             {t("My progress", "Progres saya")}
           </Link>
-          <Link href="/settings">
+          <Link
+            href="/settings"
+            className={path.startsWith("/settings") ? "active" : ""}
+          >
             <Settings size={18} />
             {t("Settings", "Pengaturan")}
           </Link>
           {user && user.role !== "STUDENT" && (
-            <Link href="/admin">
+            <Link
+              href="/admin"
+              className={path.startsWith("/admin") ? "active" : ""}
+            >
               <Shield size={18} />
               Content studio
             </Link>
@@ -112,9 +133,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <div>
             <strong>{user?.name ?? "HanyuFlow"}</strong>
             <small>
-              {t(
-                "A little progress, every day",
-                "Sedikit kemajuan setiap hari",
+              {user && (
+                <>
+                  {user.profile.dailyMinutes} {t("min / day", "menit / hari")}
+                </>
               )}
             </small>
           </div>
@@ -158,10 +180,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {nav.map((n) => (
+        {[home, ...nav].map((n) => (
           <Link
             key={n.href}
             href={n.href}
+            aria-current={path.startsWith(n.href) ? "page" : undefined}
             className={path.startsWith(n.href) ? "active" : ""}
           >
             <n.icon size={21} />

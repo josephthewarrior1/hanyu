@@ -1,6 +1,24 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, Mic, Layers, Check } from "lucide-react";
+import { ArrowRight, AudioLines, PenLine, MessagesSquare } from "lucide-react";
 import { Brand } from "@/components/ui";
+import { Landscape } from "@/components/landscape";
+const features = [
+  {
+    icon: AudioLines,
+    title: "Dengarkan nadanya",
+    text: "Putar contoh pelafalan dengan kecepatan normal atau lambat lewat suara Mandarin perangkatmu.",
+  },
+  {
+    icon: MessagesSquare,
+    title: "Latih percakapan",
+    text: "Coba dialog sehari-hari, rekam suaramu, lalu dengarkan lagi bagian yang ingin kamu perbaiki.",
+  },
+  {
+    icon: PenLine,
+    title: "Tulis dari ingatan",
+    text: "Ikuti arah goresan Hanzi di layar. Saat sudah hafal, sembunyikan panduannya dan coba lagi.",
+  },
+];
 export default function Landing() {
   return (
     <div className="landing">
@@ -9,88 +27,48 @@ export default function Landing() {
           <Brand />
         </Link>
         <nav>
-          <Link href="/login">Masuk / Log in</Link>
-          <Link className="button small" href="/register">
-            Mulai belajar <ArrowRight size={16} />
+          <Link className="button ghost small" href="/login">
+            Masuk / Log in
           </Link>
         </nav>
       </header>
       <main id="main">
         <section className="landing-hero">
           <div>
-            <span className="eyebrow">YOUR NEXT CHAPTER STARTS WITH 你好</span>
+            <span className="eyebrow">Mandarin untuk pemula</span>
             <h1>
-              A little Mandarin.
+              Mulai dari halo.
               <br />
-              <em>A whole new world.</em>
+              <em>Lanjut ngobrol.</em>
             </h1>
             <p>
-              Belajar Mandarin dengan ritme kamu sendiri. Pelajaran singkat,
-              latihan nyata, dan setiap kemajuan tersimpan.
+              Belajar Mandarin lewat dialog pendek, dari menyapa teman baru
+              sampai memesan makan siang. Pilih penjelasan dalam bahasa
+              Indonesia atau Inggris.
             </p>
-            <div className="row">
-              <Link className="button" href="/register">
-                Mulai perjalananmu <ArrowRight size={18} />
-              </Link>
-              <Link className="text-link" href="/login">
-                I already have an account
-              </Link>
-            </div>
-            <small>Indonesian & English · Original beginner curriculum</small>
+            <Link className="button" href="/register">
+              Mulai belajar <ArrowRight size={18} />
+            </Link>
           </div>
-          <div
-            className="hero-art"
-            aria-label="Original Mandarin character illustration"
-          >
-            <div className="orb orb-one" />
-            <div className="orb orb-two" />
-            <span className="hero-hanzi">你好</span>
-            <span className="hero-pinyin">nǐ hǎo</span>
-            <div className="art-chip">Hello, new possibilities.</div>
-            <span className="spark">✦</span>
-          </div>
+          <Landscape greeting />
         </section>
         <section className="landing-features">
-          {[
-            [
-              BookOpen,
-              "Learn by doing",
-              "30 short lessons. Clear explanations. Your progress, saved.",
-            ],
-            [
-              Layers,
-              "Make words stick",
-              "Review at the right time with a transparent spaced-repetition schedule.",
-            ],
-            [
-              Mic,
-              "Find your voice",
-              "Record, listen, and practice. External AI is optional and clearly labeled.",
-            ],
-          ].map(([Icon, title, text]) => {
-            const Component = Icon as typeof BookOpen;
-            return (
-              <article key={title as string}>
-                <Component />
-                <h2>{title as string}</h2>
-                <p>{text as string}</p>
-              </article>
-            );
-          })}
-        </section>
-        <section className="landing-note">
-          <Check size={20} />
-          <p>
-            This is a working local learning app with an original draft
-            curriculum. Linguistic review is pending; it is not an accredited
-            HSK course.
-          </p>
+          {features.map(({ icon: Icon, title, text }) => (
+            <article key={title}>
+              <Icon />
+              <h2>{title}</h2>
+              <p>{text}</p>
+            </article>
+          ))}
         </section>
       </main>
       <footer>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/terms">Terms</Link>
-        <span>HanyuFlow · Speak Mandarin with confidence.</span>
+        <Link href="/privacy">Privasi</Link>
+        <Link href="/terms">Ketentuan</Link>
+        <span>
+          Materi pemula menunggu tinjauan ahli bahasa dan belum dipetakan ke HSK
+          resmi.
+        </span>
       </footer>
     </div>
   );
